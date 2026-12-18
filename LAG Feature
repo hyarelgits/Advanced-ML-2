@@ -1,0 +1,168 @@
+L2 WEEK 1 - FEATURE ENGINEERING MASTER
+LESSON 1: LAG FEATURES
+======================================
+
+1. WHAT IS A LAG FEATURE?
+-------------------------
+A lag feature copies an earlier observation into the current row.
+It helps a machine learning model learn from historical values.
+
+lag_1 = value from the previous row
+lag_2 = value from two rows earlier
+
+IMPORTANT: A row is not necessarily a calendar day. Sort by date/time first.
+For daily stock data, lag_1 usually means the previous trading day.
+
+2. EXAMPLE 1 - STOCK CLOSING PRICES
+----------------------------------
+Save the following code as lag_stock.py
+
+import pandas as pd  # Import pandas for tabular data.
+
+# Create five observations of stock closing prices.
+df = pd.DataFrame({'close': [100, 102, 101, 105, 107]})
+
+# Copy the previous row's closing price into the current row.
+df['lag_1'] = df['close'].shift(1)
+
+# Copy the closing price from two rows earlier.
+df['lag_2'] = df['close'].shift(2)
+
+# Display the original price and the new lag features.
+print(df)
+
+EXPECTED OUTPUT:
+   close  lag_1  lag_2
+0    100    NaN    NaN
+1    102  100.0    NaN
+2    101  102.0  100.0
+3    105  101.0  102.0
+4    107  105.0  101.0
+
+LINE-BY-LINE EXPLANATION:
+- import pandas as pd: loads the pandas library under the name pd.
+- pd.DataFrame({...}): creates a table with a column named close.
+- df['close']: selects the closing-price column.
+- .shift(1): shifts the values down by one row.
+- df['lag_1'] = ...: saves those values in a new column.
+- .shift(2): shifts the values down by two rows.
+- print(df): displays the table.
+- NaN: missing value, because earlier observations do not exist.
+
+EXAMPLE INTERPRETATION:
+On row 3 (fourth observation): close=105, lag_1=101, lag_2=102.
+If predicting the fourth day's close before it is known, the two lag
+values are available from prior observations.
+
+3. EXAMPLE 2 - DAILY SALES
+-------------------------
+Save as lag_sales.py
+
+import pandas as pd  # Import pandas.
+
+# Each number represents sales for one successive day.
+df2 = pd.DataFrame({'sales': [1000, 1200, 1100, 1500]})
+
+# Previous day's sales, assuming one row per day and sorted order.
+df2['lag_1'] = df2['sales'].shift(1)
+
+# Sales from two days earlier.
+df2['lag_2'] = df2['sales'].shift(2)
+
+# Print the result.
+print(df2)
+
+EXPECTED OUTPUT:
+   sales   lag_1   lag_2
+0   1000     NaN     NaN
+1   1200  1000.0     NaN
+2   1100  1200.0  1000.0
+3   1500  1100.0  1200.0
+
+LINE-BY-LINE EXPLANATION:
+- df2: a DataFrame containing sales observations.
+- sales: the original value at each time step.
+- lag_1: sales in the immediately preceding row.
+- lag_2: sales two rows before the current row.
+- print(df2): prints the resulting columns.
+
+4. HANDLING MISSING VALUES
+--------------------------
+Lagging creates NaN values at the beginning of the series.
+
+# Remove rows missing any lag values; assign result to a new DataFrame.
+clean_df = df2.dropna().copy()
+print(clean_df)
+
+EXPECTED OUTPUT:
+   sales   lag_1   lag_2
+2   1100  1200.0  1000.0
+3   1500  1100.0  1200.0
+
+WARNING: Dropping rows can be wasteful when the dataset is very small.
+Do not fill early missing lags with invented historical observations.
+
+5. USING LAGS FOR A PREDICTION PROBLEM
+--------------------------------------
+To predict the CURRENT day's sales before that day is complete:
+  Inputs X = lag_1, lag_2 (previous days' sales)
+  Target y = sales (current day's sales)
+
+Example after dropna():
+  X row for day 3 = [1200, 1000]; y for day 3 = 1100
+  X row for day 4 = [1100, 1200]; y for day 4 = 1500
+
+This toy dataset is too small to train or evaluate a useful model.
+In a real project, use substantially more historical observations.
+
+6. TIME ORDER AND DATA LEAKAGE
+------------------------------
+DO:
+- Sort by timestamp before creating lags.
+- Split training and test data chronologically, not randomly.
+- Ensure every feature would be known at prediction time.
+- If multiple customers/stores exist, shift separately within each group:
+
+# Example for a DataFrame with store_id, date, and sales columns:
+# df = df.sort_values(['store_id', 'date'])
+# df['lag_1'] = df.groupby('store_id')['sales'].shift(1)
+
+AVOID:
+- Using future values as inputs when predicting earlier periods.
+- Using today's closing price to predict today's close before market close.
+- Computing global preprocessing statistics from the test period.
+
+Note: shift(-1) can create a future TARGET, but should not be used as a
+future-information INPUT when that value would not be known.
+
+7. WHERE LAG FEATURES ARE USED
+------------------------------
+- Stock prices: previous trading-session close.
+- Retail: previous day's sales.
+- Weather: prior temperature measurements.
+- DevOps monitoring: earlier CPU or memory usage readings.
+- Customer behavior: previous purchase amounts.
+
+8. INSTALLATION AND RUNNING ON UBUNTU
+------------------------------------
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install pandas
+python lag_stock.py
+python lag_sales.py
+
+9. QUICK REFERENCE
+------------------
+Expression                    Meaning
+----------------------------  --------------------------------------
+s.shift(1)                    Previous row
+s.shift(2)                    Two rows earlier
+s.shift(7)                    Seven rows earlier
+s.shift(-1)                   Next row (future value)
+df.dropna()                   Remove rows with missing values
+df.sort_values('date')        Sort chronologically
+
+KEY TAKEAWAY
+------------
+A lag feature transforms past observations into model inputs. Correct
+chronological order and avoiding future-data leakage are essential.

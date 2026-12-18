@@ -1,0 +1,241 @@
+TENSORFLOW AND PYTORCH: ANN CODE AND LINE-BY-LINE EXPLANATION
+============================================================
+
+GOAL
+----
+Predict whether a student will PASS (1) or FAIL (0) from marks.
+Training examples: 30 -> 0, 40 -> 0, 60 -> 1, 80 -> 1.
+Input marks are divided by 100 before training and prediction.
+
+IMPORTANT
+---------
+* TensorFlow and PyTorch are deep learning frameworks, not models.
+* ANN is a neural network architecture. Both frameworks can build it.
+* These four examples are only for learning syntax, not reliable predictions.
+* Predictions vary because model weights are initialized randomly.
+
+INSTALLATION (Ubuntu terminal, preferably inside a virtual environment)
+-----------------------------------------------------------------------
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install tensorflow torch numpy
+
+============================================================
+PART A: TENSORFLOW / KERAS ANN
+============================================================
+Save as: tensorflow_ann.py
+
+```python
+# Import the TensorFlow framework and give it the short name tf.
+import tensorflow as tf
+
+# Import NumPy to create numeric arrays.
+import numpy as np
+
+# Each inner list is one student's marks; float32 is a common ML data type.
+X = np.array([[30], [40], [60], [80]], dtype=np.float32)
+
+# Actual labels: 0 = FAIL, 1 = PASS; shape is (4, 1).
+y = np.array([[0], [0], [1], [1]], dtype=np.float32)
+
+# Scale marks: 30 becomes 0.30, 80 becomes 0.80.
+X = X / 100.0
+
+# Create a neural network by stacking layers in sequence.
+model = tf.keras.Sequential([
+    # Each sample contains one feature: marks.
+    tf.keras.layers.Input(shape=(1,)),
+    # Eight fully connected hidden neurons; ReLU keeps positive values, zeros negatives.
+    tf.keras.layers.Dense(8, activation='relu'),
+    # One output neuron; sigmoid produces a value between 0 and 1.
+    tf.keras.layers.Dense(1, activation='sigmoid')
+])
+
+# Configure learning: Adam updates weights; binary crossentropy measures error.
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+# Train on X and y for 200 full passes; verbose=0 suppresses progress logs.
+model.fit(X, y, epochs=200, verbose=0)
+
+# Scale the new student's 75 marks exactly as the training marks were scaled.
+new_student = np.array([[75.0 / 100.0]], dtype=np.float32)
+
+# Run a forward pass through the trained network to obtain a score.
+prediction = model.predict(new_student, verbose=0)
+
+# [0][0] selects the first sample's first (and only) output.
+probability = float(prediction[0][0])
+
+# Display the score, then apply a chosen 0.5 decision threshold.
+print('Pass probability:', probability)
+print('PASS' if probability >= 0.5 else 'FAIL')
+```
+
+LINE / CONCEPT EXPLANATION
+--------------------------
+1. import tensorflow as tf : loads TensorFlow; tf is its alias.
+2. import numpy as np : loads NumPy; np is its alias.
+3. X : input features, shape (4, 1) = 4 students x 1 mark each.
+4. y : target labels, shape (4, 1), paired row-by-row with X.
+5. X / 100.0 : scales the feature. Use the same transformation later.
+6. Sequential : connects layers in the listed order.
+7. Input(shape=(1,)) : declares one feature per sample; comma denotes a tuple.
+8. Dense(8, activation='relu') : eight trainable hidden units.
+9. Dense(1, activation='sigmoid') : one output score for binary classification.
+10. compile : configures optimizer, training loss, and reporting metric.
+11. optimizer='adam' : adaptive gradient-based weight updates.
+12. loss='binary_crossentropy' : penalizes wrong binary probabilities.
+13. metrics=['accuracy'] : reports correct classifications during training.
+14. fit(X, y, epochs=200) : learns weights using training examples.
+15. predict(new_student) : uses learned weights without retraining.
+16. prediction[0][0] : extracts the scalar from a (1, 1) output array.
+17. >= 0.5 : a chosen threshold for PASS versus FAIL.
+
+============================================================
+PART B: PYTORCH ANN (SAME ARCHITECTURE)
+============================================================
+Save as: pytorch_ann.py
+
+```python
+# Import PyTorch for tensors and automatic differentiation.
+import torch
+
+# Import PyTorch neural network layers and loss functions.
+import torch.nn as nn
+
+# Input marks are already scaled by 100; shape is (4, 1).
+X = torch.tensor([[0.30], [0.40], [0.60], [0.80]], dtype=torch.float32)
+
+# True labels: 0 = FAIL and 1 = PASS; shape is (4, 1).
+y = torch.tensor([[0.0], [0.0], [1.0], [1.0]], dtype=torch.float32)
+
+# Create the ANN as an ordered sequence of layers.
+model = nn.Sequential(
+    # One input feature feeds eight hidden neurons.
+    nn.Linear(1, 8),
+    # ReLU sets negative intermediate values to zero.
+    nn.ReLU(),
+    # Eight hidden outputs feed one output neuron.
+    nn.Linear(8, 1),
+    # Sigmoid converts the output to a score between 0 and 1.
+    nn.Sigmoid()
+)
+
+# Binary crossentropy measures prediction error for 0/1 targets.
+criterion = nn.BCELoss()
+
+# Adam will update the model's trainable parameters.
+optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+# Set training mode (important when using dropout or batch normalization).
+model.train()
+
+# Repeat training for 200 epochs.
+for epoch in range(200):
+    # Clear gradients accumulated from earlier iterations.
+    optimizer.zero_grad()
+
+    # Forward pass: compute predictions for all training samples.
+    predictions = model(X)
+
+    # Compare predictions with the actual labels.
+    loss = criterion(predictions, y)
+
+    # Backward pass: compute gradients of loss with respect to weights.
+    loss.backward()
+
+    # Update weights and biases using Adam.
+    optimizer.step()
+
+# Switch to evaluation mode before making a prediction.
+model.eval()
+
+# Turn off gradient tracking because prediction needs no weight updates.
+with torch.no_grad():
+    # Predict using scaled marks: 75 / 100 = 0.75.
+    new_student = torch.tensor([[0.75]], dtype=torch.float32)
+    # Forward pass returns a tensor of shape (1, 1).
+    result = model(new_student)
+    # Convert the one-element tensor into a Python float.
+    probability = result.item()
+
+# Show score and apply the same 0.5 classification threshold.
+print('Pass probability:', probability)
+print('PASS' if probability >= 0.5 else 'FAIL')
+```
+
+LINE / CONCEPT EXPLANATION
+--------------------------
+1. import torch : loads PyTorch tensor and training utilities.
+2. import torch.nn as nn : gives access to neural network building blocks.
+3. torch.tensor(..., dtype=torch.float32) : creates floating-point tensors.
+4. nn.Sequential : stacks operations in order, like Keras Sequential.
+5. nn.Linear(1, 8) : fully connected layer, 1 input to 8 outputs.
+6. nn.ReLU() : activation function; max(0, x).
+7. nn.Linear(8, 1) : reduces 8 hidden outputs to 1 output.
+8. nn.Sigmoid() : maps the output into (0, 1).
+9. nn.BCELoss() : binary crossentropy for probabilities.
+10. model.parameters() : all trainable weights and biases.
+11. lr=0.001 : learning rate controlling optimizer update size.
+12. model.train() : activates training behavior in relevant layers.
+13. optimizer.zero_grad() : resets old gradients before the next backward pass.
+14. model(X) : forward propagation through the network.
+15. criterion(predictions, y) : calculates the loss.
+16. loss.backward() : computes gradients by backpropagation.
+17. optimizer.step() : applies gradient-based parameter updates.
+18. model.eval() : selects inference behavior for relevant layers.
+19. torch.no_grad() : avoids tracking gradients during inference.
+20. result.item() : extracts a single numeric value from a tensor.
+
+============================================================
+PART C: SIDE-BY-SIDE COMPARISON
+============================================================
+TASK                    TENSORFLOW / KERAS             PYTORCH
+----------------------  -----------------------------  -----------------------------
+Import framework        import tensorflow as tf        import torch
+Build network           tf.keras.Sequential            nn.Sequential
+Fully connected layer   Dense(8)                       nn.Linear(1, 8)
+ReLU                    activation='relu'              nn.ReLU()
+Sigmoid                 activation='sigmoid'           nn.Sigmoid()
+Optimizer               optimizer='adam'               torch.optim.Adam(...)
+Loss                    loss='binary_crossentropy'     nn.BCELoss()
+Train                   model.fit(X, y, ...)            custom loop + backward + step
+Predict                 model.predict(new_student)     model(new_student)
+
+HOW LEARNING WORKS IN BOTH
+--------------------------
+1. Input marks enter the model.
+2. Hidden neurons compute weighted sums plus biases, then apply ReLU.
+3. Output neuron applies sigmoid to generate a score between 0 and 1.
+4. Binary crossentropy measures how wrong predictions are.
+5. Backpropagation calculates gradients of the loss.
+6. Adam uses gradients to update weights and biases.
+7. After training, inference computes a score for new input.
+
+MATH IN BRIEF
+-------------
+Hidden neuron: z = w*x + b; a = max(0, z)
+Output: p = sigmoid(z) = 1 / (1 + exp(-z))
+Binary crossentropy: L = -[y*log(p) + (1-y)*log(1-p)]
+
+EXPECTED OUTPUT FORMAT (ILLUSTRATIVE, NOT GUARANTEED)
+-----------------------------------------------------
+Pass probability: <number between 0 and 1>
+PASS or FAIL
+
+NOTES / COMMON MISTAKES
+-----------------------
+* Both networks have 25 trainable parameters: (1*8+8)+(8*1+1).
+* Four samples cannot establish accuracy on unseen students.
+* An ANN is not inherently better than logistic regression for simple data.
+* A sigmoid score is not necessarily a well-calibrated real-world probability.
+* TensorFlow/Keras hides most training-loop steps inside fit(); PyTorch shows them.
+* PyTorch could also use BCEWithLogitsLoss and omit the final Sigmoid; that is
+  often numerically preferable for real projects.
+* Save the scripts as .py files, not .txt, when running them with Python.
+
+RUN COMMANDS
+------------
+python tensorflow_ann.py
+python pytorch_ann.py

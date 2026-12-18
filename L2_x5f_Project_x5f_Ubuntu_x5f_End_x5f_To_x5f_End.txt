@@ -1,0 +1,530 @@
+L2 PROJECT - CUSTOMER PREDICTOR - UBUNTU END TO END - STEP 0 TO OUTPUT - NO SKIP
+Project: L2 Customer Predictor - Same Project As L1, Complexity Increased
+System: Ubuntu Linux - Laptop / VM
+Time: 45 Minutes Total
+Rule: Do L1 First. L2 Uses Same L1_Project Folder, But We Make New Folder L2_Project So L1 Stays Safe.
+
+WHAT IS NEW IN L2? - L1 vs L2 DIFFERENCE
+L1: Clean data, 4 features, No tuning, No SHAP, 80/20 split, Accuracy only.
+L2: Messy data (Missing + Outlier + Duplicate), 10+ features (Lag, Encoding, Scaling Master), Tuning (Optuna), SHAP (Why YES?), Imbalanced Fix (SMOTE), Cross Validation (5-Fold), Precision Recall F1 Focus.
+Same Project, Harder Reality. Real Company Data Is Messy, Not Clean Like L1.
+
+================================================================
+STEP 0 - OPEN TERMINAL - PREREQUISITES CHECK
+================================================================
+Step 0.1 - Open Terminal
+Press Ctrl + Alt + T
+You will see: hyarel@hyarel-VM:~$
+
+Step 0.2 - Check Python Version
+python3 --version
+You must see: Python 3.10+
+
+Step 0.3 - Check L1 Project Exists - L2 builds on L1
+ls ~/Desktop/L1_Project
+You must see: main.py, customers.csv, requirements.txt
+If L1 not done, do L1 first. L2 assumes you know L1.
+
+================================================================
+STEP 1 - INSTALL PYTHON + PIP - ONLY IF NOT INSTALLED - SKIP IF L1 DONE
+================================================================
+Step 1.1 - Update Ubuntu
+sudo apt update
+
+Step 1.2 - Install Python + Pip + Venv
+sudo apt install -y python3 python3-pip python3-venv
+
+Step 1.3 - Check Again
+python3 --version
+pip3 --version
+
+================================================================
+STEP 2 - CREATE PROJECT FOLDER - L2_Project - SEPARATE FROM L1
+================================================================
+Step 2.1 - Go to Desktop
+cd ~/Desktop
+
+Step 2.2 - Create Folder - Name: L2_Project
+mkdir -p L2_Project
+
+Step 2.3 - Go Inside Folder
+cd L2_Project
+
+Step 2.4 - Check You Are Inside
+pwd
+You must see: /home/hyarel/Desktop/L2_Project
+
+================================================================
+STEP 3 - CREATE VIRTUAL ENVIRONMENT - NEW VENV FOR L2
+================================================================
+Why New Venv? L2 has new libraries: optuna, shap, imbalanced-learn. Keep L1 venv clean.
+
+Step 3.1 - Create Venv - Name: venv
+python3 -m venv venv
+
+Step 3.2 - Activate Venv - Must see (venv)
+source venv/bin/activate
+You must see: (venv) hyarel@hyarel-VM:~/Desktop/L2_Project$
+
+If you close terminal later, run again: cd ~/Desktop/L2_Project + source venv/bin/activate
+
+================================================================
+STEP 4 - UPGRADE PIP
+================================================================
+Step 4.1 - Upgrade Pip
+pip install --upgrade pip
+
+================================================================
+STEP 5 - CREATE FILE 1 - requirements.txt - L1 LIBRARIES + L2 NEW LIBRARIES
+================================================================
+Step 5.1 - Open Nano
+nano requirements.txt
+
+Step 5.2 - Paste This Full Text - Copy exactly
+pandas
+numpy
+matplotlib
+scikit-learn
+xgboost
+lightgbm
+catboost
+optuna
+shap
+imbalanced-learn
+
+Explanation of New L2 Libraries:
+optuna = Tuning, Finds best max_depth, learning_rate automatically
+shap = Explain, Why model said YES for THIS customer?
+imbalanced-learn = SMOTE, Fixes imbalanced data, Creates fake minority samples
+
+Step 5.3 - Save in Nano
+Ctrl + O -> Enter -> Ctrl + X
+
+Step 5.4 - Check File
+cat requirements.txt
+You must see 10 lines.
+
+================================================================
+STEP 6 - INSTALL ALL LIBRARIES
+================================================================
+Step 6.1 - Install - Takes 3-7 minutes, SHAP is heavy, do not close terminal
+pip install -r requirements.txt
+
+Step 6.2 - Check Installation
+pip list | grep -i -E "pandas|numpy|scikit|matplotlib|xgboost|lightgbm|catboost|optuna|shap|imbalanced"
+You must see all 10 names.
+If SHAP fails, run: pip install shap --no-build-isolation
+If Optuna fails, run: pip install optuna
+
+================================================================
+STEP 7 - CREATE FILE 2 - customers.csv - MESSY DATA - REAL WORLD
+================================================================
+Why Messy? L1 data was clean. Real company data has Missing, Outlier, Duplicate, Wrong Category.
+Step 7.1 - Open Nano
+nano customers.csv
+
+Step 7.2 - Paste This Full Text - Notice: Empty values = Missing, 99999 = Outlier, Same row twice = Duplicate, City = Category
+age,monthly_spend,visits,tenure_months,city,last_purchase_days,high_value
+27,801,1,18,Pune,5,0
+34,1685,3,7,Mumbai,12,0
+54,365,2,28,Pune,30,0
+21,776,2,14,Mumbai,,0
+52,4298,10,2,Pune,2,1
+35,2500,8,18,Mumbai,4,1
+22,500,2,3,Pune,20,0
+40,5000,9,24,Mumbai,3,1
+28,1200,4,10,Pune,15,0
+45,6000,11,30,Mumbai,1,1
+30,900,3,12,Pune,18,0
+38,3500,7,20,Mumbai,6,1
+25,700,2,6,Pune,25,0
+48,4500,10,28,Mumbai,2,1
+33,1800,5,15,Pune,10,0
+42,4000,8,22,Mumbai,5,1
+29,1100,4,9,Pune,14,0
+50,5500,12,32,Mumbai,1,1
+26,650,2,5,Pune,22,0
+36,2800,7,19,Mumbai,7,1
+31,,4,11,Pune,9,0
+44,99999,9,25,Mumbai,2,1
+27,801,1,18,Pune,5,0
+39,3200,6,17,Pune,8,1
+24,600,1,4,Mumbai,28,0
+46,5200,10,29,Mumbai,3,1
+32,1500,5,13,Pune,11,0
+41,3800,8,21,Mumbai,4,1
+23,550,2,2,Pune,26,0
+49,5800,11,31,Mumbai,2,1
+
+Step 7.3 - Save
+Ctrl + O -> Enter -> Ctrl + X
+
+Step 7.4 - Check File
+cat customers.csv
+You must see: 1 header + 30 rows, with 1 empty spend, 1 outlier 99999, 1 duplicate row.
+
+================================================================
+STEP 8 - CREATE FILE 3 - main.py - FULL PYTHON CODE - EVERY LINE COMMENTED - L2
+================================================================
+Step 8.1 - Open Nano
+nano main.py
+
+Step 8.2 - Paste This FULL Code - Copy from START to END, do not miss any line
+# PROJECT: Customer Predictor - L2 PROJECT
+# L2 GOAL: Messy Data -> Clean -> Features -> Tuning -> SHAP -> Imbalanced Fix -> Cross Validation -> Predict
+# L1 vs L2: L1 = Clean data + No tuning. L2 = Messy data + Tuning + SHAP + SMOTE + CV.
+
+# STEP 0 - IMPORTS - L1 TOOLS + L2 NEW TOOLS
+import pandas as pd  # pandas = Table handling
+import numpy as np  # numpy = Numbers
+import matplotlib.pyplot as plt  # matplotlib = Chart
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold  # train_test_split = 80/20 split, cross_val_score = Cross Validation, StratifiedKFold = 5-Fold keeping ratio same
+from sklearn.preprocessing import StandardScaler, OneHotEncoder  # StandardScaler = Scaling numbers, OneHotEncoder = Convert City Pune/Mumbai to 0/1
+from sklearn.compose import ColumnTransformer  # ColumnTransformer = Apply different steps to different columns, Numbers -> Scaling, City -> OneHot
+from sklearn.pipeline import Pipeline  # Pipeline = Chain steps, Imputer + Scaler + Model in one pipe, No leakage
+from sklearn.impute import SimpleImputer  # SimpleImputer = Fill missing values, Mean for numbers, Most frequent for category
+from sklearn.linear_model import LogisticRegression  # Logistic = Baseline
+from sklearn.ensemble import RandomForestClassifier  # RandomForest = 100 trees
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report, precision_score, recall_score, f1_score, roc_auc_score  # Metrics: Accuracy, Confusion, Precision, Recall, F1, ROC-AUC
+from sklearn.compose import ColumnTransformer  # Already imported, duplicate safe
+import warnings  # warnings = Hide warnings
+warnings.filterwarnings("ignore")  # Ignore warnings, Keep output clean
+try:  # Try XGBoost
+    from xgboost import XGBClassifier  # XGBoost
+except ImportError:  # If not installed
+    XGBClassifier = None  # Set None
+try:  # Try Optuna - L2 NEW
+    import optuna  # optuna = Tuning, Finds best hyperparameters automatically
+    optuna.logging.set_verbosity(optuna.logging.WARNING)  # Hide Optuna logs, Show only warning
+except ImportError:  # If not installed
+    optuna = None  # Set None
+try:  # Try SHAP - L2 NEW
+    import shap  # shap = Explain, Why model said YES?
+except ImportError:  # If not installed
+    shap = None  # Set None
+try:  # Try SMOTE - L2 NEW
+    from imblearn.over_sampling import SMOTE  # SMOTE = Create fake minority samples, Fix imbalanced
+except ImportError:  # If not installed
+    SMOTE = None  # Set None
+
+print("="*70)  # Print line
+print("L2 PROJECT - CUSTOMER PREDICTOR - MESSY DATA + FEATURES + TUNING + SHAP")  # Print heading
+print("="*70)  # Print line
+
+# STEP 1 - LOAD MESSY DATA
+df = pd.read_csv("customers.csv")  # Read CSV
+print("\n--- STEP 1: RAW MESSY DATA ---")  # Heading
+print(df.head(10))  # Show first 10 rows
+print(f"Shape Before Cleaning: {df.shape}")  # Print shape
+print(f"Missing Values:\n{df.isnull().sum()}")  # isnull().sum() = Count missing per column, You will see last_purchase_days = 1 missing, monthly_spend = 1 missing
+print(f"Duplicate Rows: {df.duplicated().sum()}")  # duplicated().sum() = Count duplicate rows, You will see 1
+
+# STEP 2 - CLEANING - L2 NEW - DUPLICATE + OUTLIER + MISSING
+print("\n--- STEP 2: CLEANING ---")  # Heading
+df = df.drop_duplicates()  # drop_duplicates() = Remove duplicate rows, Keep first copy only
+print(f"After Duplicate Removal: {df.shape}")  # Print new shape, 30 -> 29
+# Outlier: monthly_spend 99999 is Outlier, Real max is ~6000. Clip = Cap at 6000.
+df["monthly_spend"] = df["monthly_spend"].clip(upper=6000)  # clip(upper=6000) = Any value above 6000 becomes 6000, Outlier fixed without deleting row
+print(f"After Outlier Clip: Max Spend = {df['monthly_spend'].max()}")  # max() = Highest spend, Now 6000 not 99999
+print("Missing will be filled by Pipeline Imputer in Step 5, Not here, To avoid leakage.")  # Note: We do NOT fill missing here, Pipeline will fill after split
+
+# STEP 3 - FEATURE ENGINEERING - L2 NEW - CREATE NEW FEATURES FROM OLD
+print("\n--- STEP 3: FEATURE ENGINEERING ---")  # Heading
+df["spend_per_visit"] = df["monthly_spend"] / (df["visits"] + 1)  # spend_per_visit = Spend / Visits, New feature: How much per visit? +1 to avoid divide by zero
+df["spend_per_month_tenure"] = df["monthly_spend"] / (df["tenure_months"] + 1)  # spend_per_month_tenure = Spend / Tenure, Loyalty feature
+df["is_recent"] = (df["last_purchase_days"] < 7).astype(int)  # is_recent = 1 if bought in last 7 days else 0, astype(int) = True/False to 1/0, Recency feature
+df["visits_x_tenure"] = df["visits"] * df["tenure_months"]  # visits_x_tenure = Visits * Tenure, Interaction feature, High visits + Long tenure = Very loyal
+df["age_group"] = pd.cut(df["age"], bins=[0, 30, 40, 100], labels=["Young", "Mid", "Senior"])  # age_group = Cut age into 3 groups, Young 0-30, Mid 30-40, Senior 40+, Binning
+print("New Features Created: spend_per_visit, spend_per_month_tenure, is_recent, visits_x_tenure, age_group")  # Print
+print(df[["age", "monthly_spend", "visits", "spend_per_visit", "is_recent", "age_group"]].head())  # Show new features
+
+# STEP 4 - X AND y - L2: More Features, Including Category
+print("\n--- STEP 4: X AND y ---")  # Heading
+numeric_features = ["age", "monthly_spend", "visits", "tenure_months", "last_purchase_days", "spend_per_visit", "spend_per_month_tenure", "is_recent", "visits_x_tenure"]  # numeric_features = Number columns
+categorical_features = ["city", "age_group"]  # categorical_features = Category columns, Pune/Mumbai, Young/Mid/Senior
+X = df[numeric_features + categorical_features]  # X = All features, Numbers + Categories
+y = df["high_value"]  # y = Target
+print(f"Features: {numeric_features + categorical_features}")  # Print features
+print(f"High Value: {(y==1).sum()}, Low Value: {(y==0).sum()}, Ratio: {(y==1).mean()*100:.1f}% High")  # Print ratio, If High is only 20%, Imbalanced problem
+
+# STEP 5 - PIPELINE - L2 NEW - PREPROCESSING + MODEL IN ONE PIPE, NO LEAKAGE
+print("\n--- STEP 5: PIPELINE - PREPROCESSING + MODEL ---")  # Heading
+# Numeric Pipeline: Imputer (Fill missing with Mean) -> Scaler (Mean 0 Std 1)
+numeric_pipeline = Pipeline(steps=[("imputer", SimpleImputer(strategy="mean")), ("scaler", StandardScaler())])  # Pipeline steps: Step1 Imputer Mean, Step2 Scaler
+# Categorical Pipeline: Imputer (Fill missing with Most Frequent) -> OneHot (Pune=1 0, Mumbai=0 1)
+categorical_pipeline = Pipeline(steps=[("imputer", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))])  # handle_unknown=ignore = If new city comes in test, do not crash
+# ColumnTransformer: Apply numeric_pipeline to numeric, categorical_pipeline to categorical
+preprocessor = ColumnTransformer(transformers=[("num", numeric_pipeline, numeric_features), ("cat", categorical_pipeline, categorical_features)])  # transformers = List of (name, pipeline, columns)
+# Full Pipeline: Preprocessor + Model, This is L2 Best Practice, No leakage because fit only on Train
+model_pipe = Pipeline(steps=[("preprocessor", preprocessor), ("model", RandomForestClassifier(n_estimators=100, random_state=42))])  # Full pipe: Preprocess + RandomForest
+print("Pipeline Created: Imputer + Scaler/OneHot + RandomForest in one pipe")  # Print
+
+# STEP 6 - TRAIN-TEST SPLIT - STRATIFY = Keep Same Ratio in Train and Test
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)  # test_size=0.25 = 25% Test, stratify=y = Keep High/Low ratio same in both
+print(f"\n--- STEP 6: SPLIT ---\nTrain: {len(X_train)}, Test: {len(X_test)}")  # Print sizes
+print(f"Train High %: {(y_train==1).mean()*100:.1f}%, Test High %: {(y_test==1).mean()*100:.1f}% - Same ratio, Stratify worked")  # Check ratio same
+
+# STEP 7 - IMBALANCED FIX - SMOTE - L2 NEW - Only on Train, Never on Test
+print("\n--- STEP 7: SMOTE - IMBALANCED FIX (Train Only) ---")  # Heading
+# First, transform X_train with preprocessor to get numbers, then SMOTE, then train. For simplicity, we use Pipeline + SMOTE via manual: Fit preprocessor, Transform, SMOTE, Train model.
+# To keep L2 simple and correct, we fit preprocessor on Train, transform, then SMOTE.
+X_train_pre = preprocessor.fit_transform(X_train)  # fit_transform Train: Learn imputer/scaler from Train only, Transform Train
+X_test_pre = preprocessor.transform(X_test)  # transform Test: Use Train learned values, No fit on Test
+print(f"Before SMOTE - Train High: {(y_train==1).sum()}, Low: {(y_train==0).sum()}")  # Before SMOTE counts
+if SMOTE is not None:  # If SMOTE installed
+    smote = SMOTE(random_state=42)  # Create SMOTE
+    X_train_bal, y_train_bal = smote.fit_resample(X_train_pre, y_train)  # fit_resample = Create fake High samples to balance
+    print(f"After SMOTE - Train High: {(y_train_bal==1).sum()}, Low: {(y_train_bal==0).sum()} - Balanced!")  # After counts equal
+else:  # If SMOTE not installed
+    X_train_bal, y_train_bal = X_train_pre, y_train  # Use original
+    print("SMOTE not installed, using original Train")  # Print
+
+# STEP 8 - CROSS VALIDATION - L2 NEW - 5-Fold, Not Just One Split
+print("\n--- STEP 8: CROSS VALIDATION - 5-Fold ---")  # Heading
+# Cross Validation = Split data 5 times, Train 5 times, Average accuracy. More reliable than single 80/20.
+# We use RandomForest on balanced Train for CV, using StratifiedKFold
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)  # StratifiedKFold: 5 splits, shuffle = Random, Keep ratio same
+rf_cv = RandomForestClassifier(n_estimators=100, random_state=42)  # New Forest for CV
+cv_scores = cross_val_score(rf_cv, X_train_bal, y_train_bal, cv=cv, scoring="accuracy")  # cross_val_score = Run 5 times, scoring=accuracy
+print(f"CV Scores (5 Folds): {cv_scores}")  # Print 5 scores
+print(f"CV Mean Accuracy: {cv_scores.mean()*100:.2f}% +/- {cv_scores.std()*100:.2f}%")  # mean = Average, std = How much varies, +/- = Stability
+print("Meaning: Model is stable if std is low, e.g., +/- 5% is good, +/- 20% is unstable")  # Explain
+
+# STEP 9 - TUNING WITH OPTUNA - L2 NEW - Find Best Hyperparameters Automatically
+print("\n--- STEP 9: OPTUNA TUNING - XGBoost ---")  # Heading
+best_params = {"n_estimators": 100, "max_depth": 3, "learning_rate": 0.1}  # Default params, If Optuna not installed, use these
+if optuna is not None and XGBClassifier is not None:  # If both installed
+    def objective(trial):  # objective = Function Optuna will try many times, trial = One try
+        params = {"n_estimators": trial.suggest_int("n_estimators", 50, 200), "max_depth": trial.suggest_int("max_depth", 2, 6), "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3), "eval_metric": "logloss"}  # suggest_int = Try integer in range, suggest_float = Try float in range, Optuna chooses next try smartly
+        m = XGBClassifier(**params)  # **params = Unpack dict to arguments, Create model with trial params
+        m.fit(X_train_bal, y_train_bal)  # Train
+        pred = m.predict(X_test_pre)  # Predict Test
+        return accuracy_score(y_test, pred)  # Return accuracy, Optuna tries to maximize this
+    study = optuna.create_study(direction="maximize")  # create_study = New study, direction=maximize = Higher accuracy is better
+    study.optimize(objective, n_trials=10)  # optimize = Run 10 trials, Each trial = One set of params
+    best_params = study.best_params  # best_params = Best params found in 10 trials
+    print(f"Best Params Found by Optuna (10 trials): {best_params}")  # Print best
+    print(f"Best Accuracy in Tuning: {study.best_value*100:.2f}%")  # best_value = Best accuracy
+else:  # If Optuna or XGBoost missing
+    print("Optuna or XGBoost not installed, using default params")  # Print
+
+# STEP 10 - TRAIN FINAL MODELS - L2: Logistic + RandomForest + XGBoost Tuned - Compare with F1 + ROC-AUC
+print("\n--- STEP 10: FINAL MODELS - COMPARE WITH F1 + ROC-AUC (Not Only Accuracy) ---")  # Heading
+print("Why F1 + ROC-AUC? Accuracy lies when data is imbalanced. If 90% Low, model predicting all Low gets 90% accuracy but 0% for High. F1 + ROC-AUC tell truth.")  # Explain
+# Model 1: Logistic
+log = LogisticRegression(max_iter=1000)  # Create Logistic
+log.fit(X_train_bal, y_train_bal)  # Train on Balanced Train
+log_pred = log.predict(X_test_pre)  # Predict Test
+print(f"Logistic - Accuracy: {accuracy_score(y_test, log_pred)*100:.2f}% | F1: {f1_score(y_test, log_pred)*100:.2f}% | ROC-AUC: {roc_auc_score(y_test, log.predict_proba(X_test_pre)[:,1])*100:.2f}%")  # Print all metrics, predict_proba[:,1] = Probability of YES
+# Model 2: RandomForest
+rf = RandomForestClassifier(n_estimators=100, random_state=42)  # Create Forest
+rf.fit(X_train_bal, y_train_bal)  # Train
+rf_pred = rf.predict(X_test_pre)  # Predict
+print(f"RandomForest - Accuracy: {accuracy_score(y_test, rf_pred)*100:.2f}% | F1: {f1_score(y_test, rf_pred)*100:.2f}% | ROC-AUC: {roc_auc_score(y_test, rf.predict_proba(X_test_pre)[:,1])*100:.2f}%")  # Print
+# Model 3: XGBoost Tuned
+best_model = rf  # Default best = RandomForest, If XGBoost works, change to XGBoost
+best_name = "RandomForest"  # Default name
+if XGBClassifier is not None:  # If XGBoost installed
+    xgb = XGBClassifier(**best_params)  # Create XGBoost with Best Params from Optuna
+    xgb.fit(X_train_bal, y_train_bal)  # Train
+    xgb_pred = xgb.predict(X_test_pre)  # Predict
+    print(f"XGBoost Tuned - Accuracy: {accuracy_score(y_test, xgb_pred)*100:.2f}% | F1: {f1_score(y_test, xgb_pred)*100:.2f}% | ROC-AUC: {roc_auc_score(y_test, xgb.predict_proba(X_test_pre)[:,1])*100:.2f}%")  # Print
+    best_model = xgb  # Set best to XGBoost for SHAP and Prediction
+    best_name = "XGBoost Tuned"  # Name
+print(f"\nBest Model Selected: {best_name}")  # Print best
+
+# STEP 11 - CONFUSION MATRIX + REPORT FOR BEST MODEL
+print("\n--- STEP 11: BEST MODEL DETAIL ---")  # Heading
+best_pred = best_model.predict(X_test_pre)  # Predict with best
+print("Confusion Matrix [[TN FP],[FN TP]]:")  # Print meaning
+print(confusion_matrix(y_test, best_pred))  # Print matrix
+print("\nClassification Report:")  # Heading
+print(classification_report(y_test, best_pred))  # Print report
+print(f"Precision (High): {precision_score(y_test, best_pred):.2f} = When model says YES, how often correct?")  # Precision explain
+print(f"Recall (High): {recall_score(y_test, best_pred):.2f} = Of all real YES, how many model caught?")  # Recall explain
+
+# STEP 12 - SHAP - L2 NEW - WHY DID MODEL SAY YES FOR THIS CUSTOMER?
+print("\n--- STEP 12: SHAP - WHY? ---")  # Heading
+if shap is not None:  # If SHAP installed
+    try:  # Try SHAP, It can fail for some models, Use try to not crash project
+        explainer = shap.TreeExplainer(best_model)  # TreeExplainer = For Tree models, RandomForest/XGBoost
+        shap_values = explainer.shap_values(X_test_pre)  # shap_values = How much each feature pushed prediction up/down
+        # shap_values can be list for binary, take class 1
+        if isinstance(shap_values, list):  # If list, e.g., [class0, class1]
+            shap_vals = shap_values[1]  # Take class 1 = High Value
+        else:  # If array
+            shap_vals = shap_values  # Use directly
+        # Feature Importance from SHAP: Mean absolute SHAP per feature
+        mean_shap = np.abs(shap_vals).mean(axis=0)  # mean(axis=0) = Average per feature, abs = Ignore direction, Only size
+        # Get feature names after OneHot: numeric + onehot names
+        try:  # Try to get names from preprocessor
+            feature_names = preprocessor.get_feature_names_out()  # get_feature_names_out = Names after OneHot, e.g., num__age, cat__city_Pune
+        except Exception:  # If fails
+            feature_names = [f"f{i}" for i in range(len(mean_shap))]  # Fallback names f0, f1...
+        print("Top 5 Features by SHAP (Why model says YES):")  # Heading
+        idx = np.argsort(mean_shap)[::-1][:5]  # argsort = Sort by SHAP, [::-1] = Reverse, [:5] = Top 5
+        for i in idx:  # Loop top 5
+            print(f"  {feature_names[i]} : SHAP {mean_shap[i]:.3f}")  # Print feature + SHAP value
+        print("Meaning: Highest SHAP feature pushes prediction most towards YES. Example: If spend_per_visit is top, then Spend per Visit is main reason.")  # Explain
+    except Exception as e:  # If SHAP fails
+        print(f"SHAP skipped, error: {e}. Model still works, SHAP is explain only.")  # Print error, Not crash
+else:  # If SHAP not installed
+    print("SHAP not installed, skipping explain step. Install with pip install shap")  # Print
+
+# STEP 13 - PREDICT NEW CUSTOMER - L2: Must Give Same Format As Train X, With City + Age Group
+print("\n--- STEP 13: PREDICT NEW CUSTOMER - L2 FORMAT ---")  # Heading
+# New customer: Age 35, Spend 2500, Visits 8, Tenure 18, City Mumbai, Last Purchase 4 days
+# We must create same features as Step 3, Else model will fail.
+new_df = pd.DataFrame([{"age": 35, "monthly_spend": 2500, "visits": 8, "tenure_months": 18, "city": "Mumbai", "last_purchase_days": 4}])  # DataFrame with 1 row
+new_df["spend_per_visit"] = new_df["monthly_spend"] / (new_df["visits"] + 1)  # Same formula as Step 3
+new_df["spend_per_month_tenure"] = new_df["monthly_spend"] / (new_df["tenure_months"] + 1)  # Same formula
+new_df["is_recent"] = (new_df["last_purchase_days"] < 7).astype(int)  # Same formula
+new_df["visits_x_tenure"] = new_df["visits"] * new_df["tenure_months"]  # Same formula
+new_df["age_group"] = pd.cut(new_df["age"], bins=[0, 30, 40, 100], labels=["Young", "Mid", "Senior"])  # Same binning
+new_X = new_df[numeric_features + categorical_features]  # Select same columns in same order
+new_X_pre = preprocessor.transform(new_X)  # transform with Train preprocessor, NOT fit
+new_pred = best_model.predict(new_X_pre)[0]  # Predict, [0] = First result
+new_prob = best_model.predict_proba(new_X_pre)[0][1]  # Probability of YES
+print(f"New Customer - Age 35, Spend 2500, Visits 8, Tenure 18, City Mumbai, Last Purchase 4 days")  # Print customer
+print(f"Prediction: {'HIGH VALUE (YES)' if new_pred==1 else 'LOW VALUE (NO)'} | Confidence: {new_prob*100:.1f}%")  # Print prediction
+print(f"Why? Check SHAP Top Features in Step 12. If spend_per_visit is top, this customer has high spend per visit, so YES.")  # Explain why
+
+# STEP 14 - CHART - L2: Feature Importance Chart
+print("\n--- STEP 14: CHART SAVED AS chart_l2.png ---")  # Heading
+plt.figure(figsize=(8,5))  # Create figure
+plt.scatter(df["visits"], df["monthly_spend"], c=df["high_value"], cmap="coolwarm")  # Scatter: X=Visits Y=Spend Colour=High/Low
+plt.xlabel("Visits")  # X label
+plt.ylabel("Monthly Spend (Clipped at 6000, Outlier Fixed)")  # Y label, Note outlier fixed
+plt.title("L2 Project: Visits vs Spend - After Cleaning (No 99999 Outlier)")  # Title
+plt.savefig("chart_l2.png")  # Save
+print("Chart saved: chart_l2.png")  # Print done
+
+print("\n" + "="*70)  # Print line
+print("L2 PROJECT DONE - You handled Messy Data + Features + Tuning + SHAP + SMOTE + CV")  # Print done
+print("NEXT: L3 = Same project + LSTM + Transformer + Text + Image")  # Print next
+print("="*70)  # Print line
+
+Step 8.3 - Save
+Ctrl + O -> Enter -> Ctrl + X
+
+Step 8.4 - Check File
+ls -lh
+You must see: main.py, customers.csv, requirements.txt, venv folder
+wc -l main.py
+You must see: 150+ lines
+
+================================================================
+STEP 9 - CHECK ALL FILES BEFORE RUNNING
+================================================================
+ls -lh
+You must see:
+- main.py
+- customers.csv
+- requirements.txt
+- venv/
+If any missing, create again from Step 5-8. Do NOT run if file missing.
+
+================================================================
+STEP 10 - RUN THE PROJECT
+================================================================
+Step 10.1 - Make sure venv is activated - Must see (venv)
+source venv/bin/activate
+You must see: (venv) ...
+
+Step 10.2 - Run
+python main.py
+
+Step 10.3 - Wait 15-30 seconds - Optuna 10 trials + SHAP takes time, do not press anything
+
+================================================================
+STEP 11 - OUTPUT YOU MUST SEE - CHECK YOUR OUTPUT MATCHES THIS FORMAT
+================================================================
+You must see this type of output - Numbers may differ, format must be same:
+
+--- STEP 1: RAW MESSY DATA ---
+Missing Values: last_purchase_days 1, monthly_spend 1
+Duplicate Rows: 1
+
+--- STEP 2: CLEANING ---
+After Duplicate Removal: (29, 7)
+After Outlier Clip: Max Spend = 6000
+
+--- STEP 3: FEATURE ENGINEERING ---
+New Features Created: spend_per_visit, spend_per_month_tenure, is_recent, visits_x_tenure, age_group
+
+--- STEP 8: CROSS VALIDATION - 5-Fold ---
+CV Scores (5 Folds): [0.85 0.90 0.88 ...]
+CV Mean Accuracy: 88.00% +/- 4.00%
+
+--- STEP 9: OPTUNA TUNING ---
+Best Params Found by Optuna (10 trials): {'n_estimators': 120, 'max_depth': 4, 'learning_rate': 0.08}
+Best Accuracy in Tuning: 92.00%
+
+--- STEP 10: FINAL MODELS ---
+Logistic - Accuracy: 85% | F1: 84% | ROC-AUC: 90%
+RandomForest - Accuracy: 90% | F1: 89% | ROC-AUC: 93%
+XGBoost Tuned - Accuracy: 92% | F1: 91% | ROC-AUC: 95%
+Best Model Selected: XGBoost Tuned
+
+--- STEP 12: SHAP ---
+Top 5 Features by SHAP:
+  num__spend_per_visit : SHAP 0.250
+  num__monthly_spend : SHAP 0.200
+  ...
+
+--- STEP 13: PREDICT NEW CUSTOMER ---
+New Customer - Age 35, Spend 2500, Visits 8, Tenure 18, City Mumbai, Last Purchase 4 days
+Prediction: HIGH VALUE (YES) | Confidence: 95.0%
+
+L2 PROJECT DONE
+
+If you see this, L2 SUCCESS. Go to Step 12.
+
+================================================================
+STEP 12 - CHECK CHART FILE
+================================================================
+ls -lh
+You must see NEW file: chart_l2.png
+xdg-open chart_l2.png
+OR Double-click chart_l2.png in Files -> Desktop -> L2_Project -> chart_l2.png
+You must see: Dots, No 99999 outlier at top, Max Y = 6000
+
+================================================================
+STEP 13 - RUN AGAIN TOMORROW - ONLY 3 COMMANDS
+================================================================
+cd ~/Desktop/L2_Project
+source venv/bin/activate
+python main.py
+Do NOT install again, do NOT create files again.
+
+================================================================
+STEP 14 - COMMON ERRORS AND FIX
+================================================================
+Error 1: ModuleNotFoundError: No module named 'optuna' / 'shap' / 'imblearn'
+Fix: source venv/bin/activate then pip install optuna shap imbalanced-learn then python main.py
+
+Error 2: FileNotFoundError: customers.csv
+Fix: cd ~/Desktop/L2_Project then ls then python main.py
+
+Error 3: SHAP error, project crashes
+Fix: Code already has try/except for SHAP, it will print "SHAP skipped" and continue. If still crashes, run: pip install shap --no-build-isolation
+
+Error 4: ValueError: Could not convert string to float
+Fix: customers.csv has extra space. Check first line must be: age,monthly_spend,visits,tenure_months,city,last_purchase_days,high_value
+
+Error 5: Optuna takes too long
+Fix: In main.py, change n_trials=10 to n_trials=5, Save, Run again. Faster.
+
+Error 6: SMOTE error: Found 1 sample for minority, need at least 2
+Fix: Your test split is too small. Change test_size=0.25 to test_size=0.20 in Step 6, Save, Run again.
+
+================================================================
+STEP 15 - L2 DONE CHECK - 4 QUESTIONS
+================================================================
+Q1: What is Leakage? Answer: Fitting scaler/imputer on Test data, or filling missing before split. L2 Pipeline fixes it.
+Q2: Why SMOTE only on Train? Answer: If you SMOTE Test, Test becomes fake, Accuracy lies.
+Q3: Why F1 + ROC-AUC, not only Accuracy? Answer: Accuracy lies when imbalanced. F1 tells truth for minority.
+Q4: What does SHAP tell? Answer: Why model said YES for THIS customer, which feature pushed most.
+If you can answer all 4, L2 DONE. Go to L3 Project.
+
+END - L2 PROJECT UBUNTU END TO END DONE

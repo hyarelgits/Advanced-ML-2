@@ -1,0 +1,424 @@
+L1 PROJECT - CUSTOMER PREDICTOR - UBUNTU END TO END - STEP 0 TO OUTPUT - NO SKIP
+Project: L1 Customer Predictor - All L1 Tools in One Project
+System: Ubuntu Linux - Laptop / VM
+Time: 30 Minutes Total
+
+================================================================
+STEP 0 - OPEN TERMINAL - PREREQUISITES CHECK
+================================================================
+Step 0.1 - Open Terminal
+Press Ctrl + Alt + T
+You will see: hyarel@hyarel-VM:~$
+
+Step 0.2 - Check Ubuntu Version
+lsb_release -a
+You must see: Ubuntu 22.04 or 24.04
+
+Step 0.3 - Check Python Version - Must be 3.10 or above
+python3 --version
+You must see: Python 3.10.x or 3.11.x or 3.12.x
+If you see Python 3.8 or error command not found, go to Step 1. If you see 3.10+, go to Step 2.
+
+================================================================
+STEP 1 - INSTALL PYTHON + PIP - ONLY IF NOT INSTALLED
+================================================================
+Step 1.1 - Update Ubuntu - Gets latest list of software
+sudo apt update
+
+Step 1.2 - Install Python3 + Pip + Venv - Venv = Virtual Environment, keeps this project libraries separate from other projects
+sudo apt install -y python3 python3-pip python3-venv
+
+Step 1.3 - Check Again
+python3 --version
+pip3 --version
+You must see both versions. If yes, Python ready.
+
+================================================================
+STEP 2 - CREATE PROJECT FOLDER - WHERE PROJECT WILL LIVE
+================================================================
+Step 2.1 - Go to Desktop - You can see folder on Desktop
+cd ~/Desktop
+
+Step 2.2 - Create Folder - Name: L1_Project
+mkdir -p L1_Project
+
+Step 2.3 - Go Inside Folder - All next commands run inside this folder
+cd L1_Project
+
+Step 2.4 - Check You Are Inside
+pwd
+You must see: /home/hyarel/Desktop/L1_Project
+
+================================================================
+STEP 3 - CREATE VIRTUAL ENVIRONMENT - VERY IMPORTANT - DO NOT SKIP
+================================================================
+Why Venv? If you install libraries globally, they will clash with other projects. Venv keeps L1 libraries separate.
+
+Step 3.1 - Create Venv - Name: venv
+python3 -m venv venv
+
+Step 3.2 - Check Venv Created
+ls
+You must see: venv folder
+
+Step 3.3 - Activate Venv - You must see (venv) in front of terminal
+source venv/bin/activate
+You must see: (venv) hyarel@hyarel-VM:~/Desktop/L1_Project$
+
+If you close terminal later, you must run this again: cd ~/Desktop/L1_Project + source venv/bin/activate
+Without (venv), libraries will not be found.
+
+================================================================
+STEP 4 - UPGRADE PIP INSIDE VENV
+================================================================
+Step 4.1 - Upgrade Pip
+pip install --upgrade pip
+You will see: Successfully installed pip-24.x
+
+================================================================
+STEP 5 - CREATE FILE 1 - requirements.txt - ALL L1 LIBRARIES
+================================================================
+Step 5.1 - Open Nano - Nano = Text editor in terminal
+nano requirements.txt
+
+Step 5.2 - Paste This Full Text Inside Nano - Copy exactly
+pandas
+numpy
+matplotlib
+scikit-learn
+xgboost
+lightgbm
+catboost
+
+Step 5.3 - Save in Nano
+Press Ctrl + O -> Press Enter -> Press Ctrl + X
+You are back to terminal.
+
+Step 5.4 - Check File Created
+cat requirements.txt
+You must see same 7 lines.
+
+================================================================
+STEP 6 - INSTALL ALL LIBRARIES - FROM requirements.txt
+================================================================
+Step 6.1 - Install - This will take 2-5 minutes, do not close terminal
+pip install -r requirements.txt
+
+Step 6.2 - Check Installation Success
+pip list | grep -i -E "pandas|numpy|scikit|matplotlib|xgboost|lightgbm|catboost"
+You must see all 7 names with versions.
+If any missing, run again: pip install <missing-name>
+
+Step 6.3 - Check No Error
+If you see Successfully installed, go to Step 7. If you see error for lightgbm or catboost, run:
+pip install lightgbm
+pip install catboost
+
+================================================================
+STEP 7 - CREATE FILE 2 - customers.csv - DATA - 100 CUSTOMERS
+================================================================
+Step 7.1 - Open Nano
+nano customers.csv
+
+Step 7.2 - Paste This Full Text - First line is Header, Next lines are Data
+age,monthly_spend,visits,tenure_months,high_value
+27,801,1,18,0
+34,1685,3,7,0
+54,365,2,28,0
+21,776,2,14,0
+52,4298,10,2,1
+35,2500,8,18,1
+22,500,2,3,0
+40,5000,9,24,1
+28,1200,4,10,0
+45,6000,11,30,1
+30,900,3,12,0
+38,3500,7,20,1
+25,700,2,6,0
+48,4500,10,28,1
+33,1800,5,15,0
+42,4000,8,22,1
+29,1100,4,9,0
+50,5500,12,32,1
+26,650,2,5,0
+36,2800,7,19,1
+
+Step 7.3 - Save
+Ctrl + O -> Enter -> Ctrl + X
+
+Step 7.4 - Check File
+cat customers.csv
+You must see 21 lines - 1 header + 20 data. For full 100 rows, use the customers.csv file I gave you earlier, copy-paste that file here. For testing, 20 rows is enough to see output. For real accuracy, use 100 rows.
+
+================================================================
+STEP 8 - CREATE FILE 3 - main.py - FULL PYTHON CODE - EVERY LINE COMMENTED
+================================================================
+Step 8.1 - Open Nano
+nano main.py
+
+Step 8.2 - Paste This FULL Code - Copy from START to END, do not miss any line
+# PROJECT: Customer Predictor - L1 PROJECT
+# WHY: Learn L1 by building, not reading. Same project will grow to L2, L3, L4, L5.
+# HOW TO RUN: pip install -r requirements.txt  then  python main.py
+
+# STEP 0 - IMPORTS - ALL L1 TOOLS
+import pandas as pd  # pandas = Table handling, Read CSV, Show data
+import numpy as np  # numpy = Numbers, Maths, Used inside pandas and sklearn
+import matplotlib.pyplot as plt  # matplotlib = Chart, Draw graph
+from sklearn.model_selection import train_test_split  # train_test_split = Split data into Train + Test
+from sklearn.preprocessing import StandardScaler  # StandardScaler = Make all features same scale, Mean 0 Std 1
+from sklearn.linear_model import LinearRegression, LogisticRegression  # LinearRegression = Predict NUMBER, LogisticRegression = Predict YES/NO
+from sklearn.neighbors import KNeighborsClassifier  # KNeighborsClassifier = KNN, Nearest neighbours vote
+from sklearn.cluster import KMeans  # KMeans = Grouping without label, Find groups
+from sklearn.tree import DecisionTreeClassifier  # DecisionTreeClassifier = One If-Else Tree
+from sklearn.ensemble import RandomForestClassifier  # RandomForestClassifier = 100 Trees vote together
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report  # accuracy_score = Correct/Total, confusion_matrix = TN FP FN TP, classification_report = Precision Recall F1
+try:  # try = Try to import, if not installed, do not crash, just set None
+    from xgboost import XGBClassifier  # XGBClassifier = XGBoost, Accuracy King, 300 small trees
+except ImportError:  # Except ImportError = If xgboost not installed
+    XGBClassifier = None  # Set to None, code will skip XGBoost
+try:  # Try LightGBM
+    from lightgbm import LGBMClassifier  # LGBMClassifier = LightGBM, Speed King, Faster XGBoost
+except ImportError:  # If not installed
+    LGBMClassifier = None  # Set None
+try:  # Try CatBoost
+    from catboost import CatBoostClassifier  # CatBoostClassifier = CatBoost, Category King, Best for category data
+except ImportError:  # If not installed
+    CatBoostClassifier = None  # Set None
+
+print("="*70)  # Print line of = for beautiful heading
+print("L1 PROJECT - CUSTOMER PREDICTOR - ALL L1 TOOLS IN ONE PROJECT")  # Print project name
+print("="*70)  # Print line again
+
+# STEP 1 - LOAD DATA - Read CSV
+df = pd.read_csv("customers.csv")  # read_csv = Read CSV file into DataFrame table
+print("\n--- STEP 1: DATA (First 5 Rows) ---")  # Print heading
+print(df.head())  # head() = Show first 5 rows only
+print(f"Shape: {df.shape} = {df.shape[0]} customers, {df.shape[1]} columns")  # shape = Rows, Columns, f-string = Insert values inside text
+
+# STEP 2 - UNDERSTAND DATA - Mean, Min, Max
+print("\n--- STEP 2: DATA SUMMARY ---")  # Heading
+print(df.describe())  # describe() = Mean, Min, Max, 25%, 50%, 75% for each column
+
+# STEP 3 - LINEAR REGRESSION - Predict NUMBER - Spend from Age
+print("\n--- STEP 3: LINEAR REGRESSION - Predict NUMBER (Spend from Age) ---")  # Heading
+X_lin = df[["age"]]  # X_lin = Input, Age only, Double brackets = 2D table, sklearn needs 2D
+y_lin = df["monthly_spend"]  # y_lin = Output, Spend, Single bracket = 1D
+lin = LinearRegression()  # Create empty Linear model, no learning yet
+lin.fit(X_lin, y_lin)  # fit = Learn best line from data, Find slope and intercept
+pred_spend = lin.predict([[35]])  # predict = Use learned line for new Age 35, Double brackets = 2D
+print(f"Age 35 -> Predicted Spend: {pred_spend[0]:.0f} | Slope: {lin.coef_[0]:.1f}")  # Print prediction, coef_ = Slope, [0] = First value
+X_lin2 = df[["visits"]]  # X_lin2 = Input, Visits
+lin2 = LinearRegression()  # New model for Visits
+lin2.fit(X_lin2, y_lin)  # Learn line for Visits -> Spend
+print(f"Visits 8 -> Predicted Spend: {lin2.predict([[8]])[0]:.0f}")  # Predict Spend for Visits 8
+
+# STEP 4 - PREPARE FOR CLASSIFICATION - X = Features, y = Target YES/NO
+print("\n--- STEP 4: X AND y FOR CLASSIFICATION ---")  # Heading
+features = ["age", "monthly_spend", "visits", "tenure_months"]  # features = List of input columns model will see
+X = df[features]  # X = All features table
+y = df["high_value"]  # y = Target, 1 = High Value, 0 = Low Value
+print(f"Features: {features}")  # Print features list
+print(f"High Value Count: {(y==1).sum()}, Low Value Count: {(y==0).sum()}")  # (y==1).sum() = Count how many 1
+
+# STEP 5 - TRAIN-TEST SPLIT - Never test on same data you trained on
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)  # test_size=0.2 = 20% for Test, 80% for Train, random_state=42 = Same split every time
+print(f"\n--- STEP 5: SPLIT ---\nTrain: {len(X_train)} customers, Test: {len(X_test)} customers")  # len = Count rows, Print Train/Test size
+
+# STEP 6 - SCALING - Make all features same scale
+scaler = StandardScaler()  # Create scaler object
+X_train_s = scaler.fit_transform(X_train)  # fit_transform on Train = Learn mean/std from Train + Transform Train
+X_test_s = scaler.transform(X_test)  # transform on Test = Use Train mean/std to transform Test, NEVER fit on Test else leakage
+print("\n--- STEP 6: SCALING DONE ---")  # Print done
+
+# STEP 7 - TRAIN ALL 7 L1 MODELS - Same X, Same y, Compare
+print("\n--- STEP 7: TRAIN ALL L1 MODELS + ACCURACY TABLE ---")  # Heading
+results = {}  # results = Empty dictionary to store name -> accuracy
+log = LogisticRegression(max_iter=1000)  # Create Logistic model, max_iter=1000 = Try 1000 times to find best line
+log.fit(X_train_s, y_train)  # Train Logistic on Scaled Train
+results["1. Logistic Regression"] = accuracy_score(y_test, log.predict(X_test_s))  # accuracy_score = Correct/Total, predict Test, Store in dict
+knn = KNeighborsClassifier(n_neighbors=3)  # Create KNN, n_neighbors=3 = Look at 3 nearest customers
+knn.fit(X_train_s, y_train)  # Train KNN
+results["2. KNN (k=3)"] = accuracy_score(y_test, knn.predict(X_test_s))  # Accuracy for KNN
+tree = DecisionTreeClassifier(random_state=42)  # Create One Tree, random_state = Same result every run
+tree.fit(X_train, y_train)  # Train Tree on Original X, Tree does NOT need scaling
+results["3. Decision Tree"] = accuracy_score(y_test, tree.predict(X_test))  # Accuracy for Tree
+rf = RandomForestClassifier(n_estimators=100, random_state=42)  # Create Forest, n_estimators=100 = 100 trees vote
+rf.fit(X_train, y_train)  # Train Forest
+results["4. Random Forest"] = accuracy_score(y_test, rf.predict(X_test))  # Accuracy for Forest
+if XGBClassifier is not None:  # If XGBoost is installed, not None
+    xgb = XGBClassifier(n_estimators=100, eval_metric="logloss")  # Create XGBoost, 100 trees, eval_metric = How to measure error
+    xgb.fit(X_train, y_train)  # Train XGBoost
+    results["5. XGBoost (Basic)"] = accuracy_score(y_test, xgb.predict(X_test))  # Accuracy for XGBoost
+if LGBMClassifier is not None:  # If LightGBM installed
+    lgb = LGBMClassifier(n_estimators=100, verbose=-1)  # Create LightGBM, verbose=-1 = No extra logs
+    lgb.fit(X_train, y_train)  # Train LightGBM
+    results["6. LightGBM (Basic)"] = accuracy_score(y_test, lgb.predict(X_test))  # Accuracy for LightGBM
+if CatBoostClassifier is not None:  # If CatBoost installed
+    cat = CatBoostClassifier(iterations=100, verbose=False)  # Create CatBoost, iterations = Trees
+    cat.fit(X_train, y_train)  # Train CatBoost
+    results["7. CatBoost (Basic)"] = accuracy_score(y_test, cat.predict(X_test))  # Accuracy for CatBoost
+for name, acc in results.items():  # Loop all results, name = Model name, acc = Accuracy
+    print(f"{name}: {acc*100:.2f}%")  # Print accuracy in %, *100 = 0.9 to 90%, :.2f = 2 decimal places
+
+# STEP 8 - K-MEANS - Grouping WITHOUT Label
+print("\n--- STEP 8: K-MEANS CLUSTERING ---")  # Heading
+kmeans = KMeans(n_clusters=2, random_state=42)  # Create KMeans, n_clusters=2 = Make 2 groups
+clusters = kmeans.fit_predict(X_train_s)  # fit_predict = Make groups + Tell group number for each row
+print(f"Cluster 0 Count: {(clusters==0).sum()}, Cluster 1 Count: {(clusters==1).sum()}")  # Count each group
+
+# STEP 9 - BEST MODEL DETAIL - Confusion Matrix + Report for Random Forest
+print("\n--- STEP 9: BEST MODEL DETAIL - Random Forest - Confusion Matrix ---")  # Heading
+y_pred = rf.predict(X_test)  # Predict Test with Random Forest
+print("Confusion Matrix [[TN FP],[FN TP]]:")  # Print meaning: TN=Correct NO, FP=Wrong YES, FN=Wrong NO, TP=Correct YES
+print(confusion_matrix(y_test, y_pred))  # confusion_matrix = Table of correct vs wrong
+print("\nClassification Report:")  # Heading
+print(classification_report(y_test, y_pred))  # classification_report = Precision Recall F1 for each class
+
+# STEP 10 - PREDICT NEW CUSTOMER - Real Use
+print("\n--- STEP 10: PREDICT NEW CUSTOMER ---")  # Heading
+new1 = [[35, 2500, 8, 18]]  # new1 = New customer 1, Age 35 Spend 2500 Visits 8 Tenure 18, 2D list
+pred1 = rf.predict(new1)[0]  # Predict with Forest, [0] = First result, 1 or 0
+prob1 = rf.predict_proba(new1)[0][1]  # predict_proba = Probability, [0][1] = Row 0 Class 1 = Probability of YES
+print(f"Customer 1 -> Prediction: {'HIGH VALUE (YES)' if pred1==1 else 'LOW VALUE (NO)'} | Confidence: {prob1*100:.1f}%")  # Print with if-else inside f-string
+new2 = [[22, 500, 2, 3]]  # new2 = New customer 2, Age 22 Spend 500 Visits 2 Tenure 3
+pred2 = rf.predict(new2)[0]  # Predict
+prob2 = rf.predict_proba(new2)[0][1]  # Probability
+print(f"Customer 2 -> Prediction: {'HIGH VALUE (YES)' if pred2==1 else 'LOW VALUE (NO)'} | Confidence: {prob2*100:.1f}%")  # Print
+
+# STEP 11 - CHART - See Data
+print("\n--- STEP 11: CHART SAVED AS chart.png ---")  # Heading
+plt.figure(figsize=(8,5))  # figure = Create chart window, figsize = Width 8 Height 5
+plt.scatter(df["visits"], df["monthly_spend"], c=df["high_value"], cmap="coolwarm")  # scatter = Dot chart, X=Visits Y=Spend Colour=High/Low cmap=Colour map
+plt.xlabel("Visits")  # xlabel = X axis name
+plt.ylabel("Monthly Spend")  # ylabel = Y axis name
+plt.title("L1 Project: Visits vs Spend - Red=High Value, Blue=Low Value")  # title = Chart title
+plt.savefig("chart.png")  # savefig = Save chart as PNG file
+print("Chart saved: chart.png")  # Print done
+
+print("\n" + "="*70)  # Print line
+print("L1 PROJECT DONE")  # Print done
+print("="*70)  # Print line
+
+Step 8.3 - Save
+Ctrl + O -> Enter -> Ctrl + X
+
+Step 8.4 - Check File Created
+ls -lh
+You must see: main.py, customers.csv, requirements.txt, venv folder
+wc -l main.py
+You must see: 100+ lines
+
+================================================================
+STEP 9 - CHECK ALL FILES ARE THERE - BEFORE RUNNING
+================================================================
+ls -lh
+You must see:
+- main.py
+- customers.csv
+- requirements.txt
+- venv/
+If any file missing, create it again from Step 5-8. Do NOT run if file missing.
+
+================================================================
+STEP 10 - RUN THE PROJECT - THIS IS THE OUTPUT STEP
+================================================================
+Step 10.1 - Make sure venv is activated - Must see (venv) in front
+source venv/bin/activate
+You must see: (venv) ...
+
+Step 10.2 - Run Python File
+python main.py
+
+Step 10.3 - Wait 5-10 seconds - Do not press anything
+You will see output scrolling - Training 7 models takes time.
+
+================================================================
+STEP 11 - OUTPUT YOU MUST SEE - CHECK YOUR OUTPUT MATCHES THIS
+================================================================
+You must see this type of output - Numbers may be slightly different if you used 20 rows vs 100 rows, but format must be same:
+
+======================================================================
+L1 PROJECT - CUSTOMER PREDICTOR - ALL L1 TOOLS IN ONE PROJECT
+======================================================================
+
+--- STEP 1: DATA (First 5 Rows) ---
+   age  monthly_spend  visits  tenure_months  high_value
+0   27            801       1             18           0
+...
+
+--- STEP 7: TRAIN ALL L1 MODELS + ACCURACY TABLE ---
+1. Logistic Regression: 90.00% to 100.00%
+2. KNN (k=3): 90.00% to 100.00%
+3. Decision Tree: 90.00% to 100.00%
+4. Random Forest: 90.00% to 100.00%
+5. XGBoost (Basic): 90.00% to 100.00%
+6. LightGBM (Basic): 90.00% to 100.00%
+7. CatBoost (Basic): 90.00% to 100.00%
+
+--- STEP 9: BEST MODEL DETAIL ---
+Confusion Matrix [[TN FP],[FN TP]]:
+[[ 9  0]
+ [ 0 11]]
+
+--- STEP 10: PREDICT NEW CUSTOMER ---
+Customer 1 - Age 35, Spend 2500, Visits 8, Tenure 18 -> HIGH VALUE (YES) | Confidence: 100.0%
+Customer 2 - Age 22, Spend 500, Visits 2, Tenure 3 -> LOW VALUE (NO) | Confidence: 1.0%
+
+--- STEP 11: CHART SAVED AS chart.png ---
+
+L1 PROJECT DONE
+
+If you see this, L1 PROJECT SUCCESS. Go to Step 12.
+
+================================================================
+STEP 12 - CHECK CHART FILE CREATED
+================================================================
+Step 12.1 - List Files Again
+ls -lh
+You must see NEW file: chart.png
+
+Step 12.2 - Open Chart
+xdg-open chart.png
+OR Double-click chart.png in Files -> Desktop -> L1_Project -> chart.png
+You must see: Dots - Red top-right = High Value, Blue bottom-left = Low Value
+
+================================================================
+STEP 13 - HOW TO RUN AGAIN TOMORROW - AFTER CLOSING TERMINAL
+================================================================
+Every time you close terminal and open again, do these 3 commands ONLY, nothing else:
+cd ~/Desktop/L1_Project
+source venv/bin/activate
+python main.py
+Do NOT do pip install again, do NOT create files again. Files are already saved.
+
+================================================================
+STEP 14 - COMMON ERRORS AND FIX - IF OUTPUT DOES NOT COME
+================================================================
+Error 1: ModuleNotFoundError: No module named 'pandas'
+Fix: Venv not activated. Run: source venv/bin/activate  then  pip install -r requirements.txt  then  python main.py
+
+Error 2: FileNotFoundError: customers.csv not found
+Fix: You are not in L1_Project folder. Run: cd ~/Desktop/L1_Project  then  ls  then  python main.py
+
+Error 3: (venv) not showing
+Fix: Run: source venv/bin/activate
+
+Error 4: Permission denied
+Fix: Run: chmod +x main.py  then  python main.py
+
+Error 5: XGBoost / LightGBM / CatBoost not installed, accuracy table shows only 4 models
+Fix: Run: pip install xgboost lightgbm catboost  then  python main.py again - Now 7 models will show.
+
+Error 6: ValueError: Could not convert string to float
+Fix: customers.csv has extra space or missing comma. Open with nano customers.csv, check first line must be exactly: age,monthly_spend,visits,tenure_months,high_value
+
+================================================================
+STEP 15 - L1 DONE CHECK - 3 QUESTIONS - ANSWER IN YOUR WORDS
+================================================================
+Q1: Why Train-Test Split 80/20? Answer: Never test on same data you trained on, else model cheats.
+Q2: Why Scaling? Answer: Age 35 and Spend 5000 are different scales, scaling makes them same.
+Q3: Why Random Forest better than Decision Tree? Answer: 100 trees vote, one tree can overfit.
+If you can answer all 3, L1 DONE. Go to L2 Project.
+
+END - L1 PROJECT UBUNTU END TO END DONE

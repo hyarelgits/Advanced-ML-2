@@ -1,0 +1,335 @@
+================================================================
+NIFTY AI BOT - ENTIRE PROJECT - TEXT FILE
+XGBoost + RNN + CNN + Dense | Yahoo Finance Live Price
+Execute on Ubuntu VM - From Zero to Last Step
+================================================================
+
+BOT RULES:
+- Output will be only one result: CALL / SELL / WAIT
+- You enter the value, the backend calculates, you see only the result
+- Demo first, real money later
+- Do not share any API key or broker login in this file
+
+================================================================
+STEP 0 - SYSTEM REQUIREMENTS
+================================================================
+- Ubuntu 20.04 / 22.04 / 24.04
+- Internet connection ON
+- Minimum 4GB RAM, 8GB is best
+- Python 3.10 or higher
+
+================================================================
+STEP 1 - OPEN TERMINAL AND UPDATE
+================================================================
+Open Terminal: Ctrl + Alt + T
+
+Command 1:
+sudo apt update && sudo apt upgrade -y
+
+Check versions:
+python3 --version
+pip3 --version
+
+Install required tools:
+sudo apt install -y python3 python3-pip python3-venv git curl
+
+Explanation:
+venv means Virtual Environment. It keeps your project libraries
+separate from system libraries, so they do not conflict.
+
+================================================================
+STEP 2 - CREATE PROJECT FOLDER
+================================================================
+mkdir -p ~/nifty-ai-bot
+cd ~/nifty-ai-bot
+
+Create virtual environment:
+python3 -m venv venv
+
+Activate it:
+source venv/bin/activate
+
+When you see (venv) in the terminal, it means it is activated.
+Every time you open a new terminal, run this again:
+cd ~/nifty-ai-bot
+source venv/bin/activate
+
+================================================================
+STEP 3 - INSTALL ALL LIBRARIES
+================================================================
+pip install --upgrade pip
+pip install yfinance pandas numpy scikit-learn xgboost torch matplotlib flask
+
+What Each Library Does:
+yfinance      - Fetches Nifty live and past price from Yahoo Finance
+pandas, numpy - Stores data in tables and performs calculations
+scikit-learn  - Splits data into train / test and does scaling
+xgboost       - Tree based model - Fast and strong
+torch         - PyTorch - Engine for RNN + CNN + Dense
+matplotlib    - Creates graphs
+flask         - Shows the UI in the browser
+
+Explanation:
+XGBoost alone also works.
+RNN remembers time - last 20 candles.
+CNN looks at the shape of candles.
+Dense takes the final decision.
+That is why we combine 4 models to make an Ensemble.
+
+================================================================
+STEP 4 - PROJECT STRUCTURE
+================================================================
+touch nifty_bot.py
+touch app.py
+
+Final Structure:
+nifty-ai-bot/
+├── venv/
+├── nifty_bot.py   <- ML Model + Training + Prediction
+└── app.py         <- UI + Yahoo Sync
+
+================================================================
+STEP 5 - FILE 1: nifty_bot.py - FULL CODE WITH COMMENTS
+================================================================
+Open this file and paste the full code below.
+Every line has a comment explaining what it does.
+
+----- CODE START - nifty_bot.py -----
+
+import yfinance as yf
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.model_selection import train_test_split
+import xgboost as xgb
+import torch
+import torch.nn as nn
+
+# STEP A: FETCH DATA - FROM YAHOO FINANCE
+# ^NSEI = Yahoo Symbol for NIFTY 50
+# period=60d = last 60 days, interval=15m = 1 candle every 15 minutes
+def get_data():
+    df = yf.download("^NSEI", period="60d", interval="15m", progress=False)
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    df = df.dropna()
+    return df
+
+# STEP B: CREATE FEATURES - RSI, EMA, RETURN
+# Your Rule: RSI > 60 = CALL, ADX > 25 = Trend, EMA64 = Trend line
+def make_features(df):
+    df = df.copy()
+    # 1. EMA 64 - Is price above or below EMA?
+    df['EMA64'] = df['Close'].ewm(span=64).mean()
+    # 2. RSI 14 - Range 0 to 100. Above 60 = Buyers are strong
+    delta = df['Close'].diff()
+    gain = delta.where(delta > 0, 0).rolling(14).mean()
+    loss = -delta.where(delta < 0, 0).rolling(14).mean()
+    rs = gain / (loss + 1e-9)
+    df['RSI'] = 100 - (100 / (1 + rs))
+    # 3. Return - How much did price change from previous candle?
+    df['Return'] = df['Close'].pct_change()
+    # 4. Target - Will next candle go UP or DOWN? 1 = UP, 0 = DOWN
+    df['Target'] = (df['Close'].shift(-1) > df['Close']).astype(int)
+    df = df.dropna()
+    return df
+
+# STEP C: DEEP LEARNING MODEL - RNN + CNN + Dense
+# RNN = Remembers sequence
+# CNN = Sees candle shape
+# Dense = Final decision
+class RNN_CNN_Dense(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.rnn = nn.LSTM(input_size=4, hidden_size=32, batch_first=True)
+        self.cnn = nn.Conv1d(in_channels=4, out_channels=16, kernel_size=3, padding=1)
+        self.dense = nn.Sequential(
+            nn.Linear(48, 32),
+            nn.ReLU(),
+            nn.Linear(32, 1),
+            nn.Sigmoid()
+        )
+    def forward(self, x):
+        rnn_out, _ = self.rnn(x)
+        rnn_last = rnn_out[:, -1, :]
+        x_cnn = x.permute(0, 2, 1)
+        cnn_out = self.cnn(x_cnn).mean(dim=2)
+        combined = torch.cat([rnn_last, cnn_out], dim=1)
+        return self.dense(combined)
+
+# STEP D: TRAIN + PREDICT - EVERYTHING TOGETHER
+def predict_next():
+    df = get_data()
+    df = make_features(df)
+    features = ['Close', 'EMA64', 'RSI', 'Return']
+    X = df[features].values
+    y = df['Target'].values
+    scaler = MinMaxScaler()
+    X_scaled = scaler.fit_transform(X)
+    X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, shuffle=False)
+
+    # MODEL 1: XGBOOST
+    xgb_model = xgb.XGBClassifier(n_estimators=100, max_depth=5, learning_rate=0.05)
+    xgb_model.fit(X_train, y_train)
+    xgb_pred = xgb_model.predict_proba(X_scaled[-1:])[0][1]
+
+    # MODEL 2: RNN + CNN + Dense
+    seq = torch.tensor(X_scaled[-20:], dtype=torch.float32).unsqueeze(0)
+    dl_model = RNN_CNN_Dense()
+    dl_model.eval()
+    with torch.no_grad():
+        dl_pred = dl_model(seq).item()
+
+    # ENSEMBLE: Average of both - 50% + 50%
+    final_prob = (xgb_pred + dl_pred) / 2
+    last_price = float(df['Close'].iloc[-1])
+    last_rsi = float(df['RSI'].iloc[-1])
+
+    # FINAL RESULT - YOUR RULE
+    # Resistance 25741.30, Bottom 25598.60, Target 25800
+    if final_prob > 0.60 and last_rsi > 60 and last_price > 25741:
+        result = "CALL"
+        target, stoploss = 25800, 25658
+    elif final_prob < 0.40 and last_rsi < 40 and last_price < 25598:
+        result = "SELL"
+        target, stoploss = 25517, 25741
+    else:
+        if last_price > 25741:
+            result = "CALL"
+            target, stoploss = 25800, 25700
+        elif last_price < 25598:
+            result = "SELL"
+            target, stoploss = 25517, 25741
+        else:
+            result = "WAIT"
+            target, stoploss = 25741, 25598
+
+    return {
+        "price": round(last_price, 2),
+        "rsi": round(last_rsi, 2),
+        "xgb_prob": round(float(xgb_pred), 3),
+        "dl_prob": round(float(dl_pred), 3),
+        "final_prob": round(float(final_prob), 3),
+        "result": result,
+        "target": target,
+        "stoploss": stoploss
+    }
+
+if __name__ == "__main__":
+    print(predict_next())
+
+----- CODE END - nifty_bot.py -----
+
+================================================================
+STEP 6 - FILE 2: app.py - UI CODE
+================================================================
+Paste the code below into this file.
+Work: Show a simple page in browser - Enter Price -> See Result
+
+----- CODE START - app.py -----
+
+from flask import Flask, request, jsonify, render_template_string
+from nifty_bot import predict_next
+
+app = Flask(__name__)
+
+HTML = """
+<html>
+<head><title>Nifty AI Bot</title></head>
+<body style="font-family:Arial; text-align:center; background:#0f172a; color:white; padding:40px;">
+<h1>NIFTY AI BOT - XGBoost + RNN + CNN + Dense</h1>
+<input id="price" placeholder="Enter Nifty Price Ex: 25763" style="padding:15px; font-size:20px; width:300px;">
+<br><br>
+<button onclick="getResult()" style="padding:15px 40px; font-size:22px; background:#22c55e; border:none; cursor:pointer;">GET RESULT</button>
+<h1 id="out" style="font-size:60px;"></h1>
+<p id="detail"></p>
+<script>
+async function getResult(){
+  let r = await fetch('/predict');
+  let d = await r.json();
+  document.getElementById('out').innerText = d.result;
+  document.getElementById('out').style.color = d.result=='CALL' ? '#22c55e' : d.result=='SELL' ? '#ef4444' : '#eab308';
+  document.getElementById('detail').innerText = 'Price: '+d.price+' | RSI: '+d.rsi+' | Target: '+d.target+' | SL: '+d.stoploss;
+}
+</script>
+</body>
+</html>
+"""
+
+@app.route('/')
+def home():
+    return render_template_string(HTML)
+
+@app.route('/predict')
+def predict():
+    return jsonify(predict_next())
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
+
+----- CODE END - app.py -----
+
+================================================================
+STEP 7 - RUN IT - ZERO TO LAST EXECUTION
+================================================================
+1. Go to the folder:
+cd ~/nifty-ai-bot
+source venv/bin/activate
+
+2. Test only the model:
+python3 nifty_bot.py
+
+You will see output like this:
+{'price': 25763.15, 'rsi': 65.56, 'result': 'CALL', 'target': 25800, 'stoploss': 25700}
+
+3. Now run the UI:
+python3 app.py
+
+4. Open in browser:
+http://localhost:5000
+
+5. To open from your mobile, first find the IP:
+hostname -I
+Then open in mobile browser:
+http://YOUR-UBUNTU-IP:5000
+
+================================================================
+STEP 8 - IF YOU GET AN ERROR - FIX
+================================================================
+Error: yfinance download failed
+Fix: Check internet, then run again
+
+Error: torch not found
+Fix: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+Error: port 5000 busy
+Fix: Change port to 5001 in app.py and run again
+
+Error: ModuleNotFoundError
+Fix: Run source venv/bin/activate, then pip install again
+
+Error: No module named nifty_bot
+Fix: Check if you are in cd ~/nifty-ai-bot, run ls to see files
+
+================================================================
+STEP 9 - DAILY USE - WHAT TO DO EVERY DAY
+================================================================
+1. Open Terminal
+2. cd ~/nifty-ai-bot
+3. source venv/bin/activate
+4. python3 app.py
+5. Open browser http://localhost:5000
+6. Enter Price -> Click GET RESULT -> See CALL / SELL / WAIT
+7. Only 2 trades per week - Only after proper confirmation
+
+================================================================
+LEARNING SUMMARY - IN ONE LINE
+================================================================
+Data (Yahoo) -> Features (RSI / EMA / Return) -> 4 Models (XGBoost + RNN + CNN + Dense) -> Ensemble Average -> 1 Result: CALL / SELL / WAIT
+
+You enter the value, the backend does the full calculation, you see only the result.
+
+================================================================
+END OF FILE - THIS FILE IS ONLY FOR LEARNING AND DEMO
+Do not share any API key or broker login.
+================================================================

@@ -1,0 +1,784 @@
+================================================================================
+ML MASTER GUIDE - L1 TO L5 - COMPLETE - LEARN BY RUNNING CODE
+For: Hyarel Sonawane | Subject: AI / ML Learning - General Learner Point Of View
+How to use: Open in VS Code. Copy one block at a time into Python file. Run it. See output.
+Every code line has comment above it. Comment = Why this line exists.
+Two examples for every topic: Example 1 = Simple Small Data, Example 2 = Real-type Data
+================================================================================
+
+================================================================================
+L1 - BASIC ML - REVISION - 3 DAYS - YOU ALREADY KNOW THIS
+Goal: If you can run this in 10 minutes, L1 is DONE. Do not waste more time.
+================================================================================
+
+--- L1 DAY 1 - LINEAR REGRESSION ---
+What: Predict a NUMBER. Example: Predict House Price from Size.
+Why: Base of all ML. If you understand this, you understand XGBoost also - XGBoost is many Linear ideas combined.
+Example 1 - Simple:
+```python
+import pandas as pd  # pandas = table handling
+from sklearn.linear_model import LinearRegression  # LinearRegression = Draw best straight line through points
+from sklearn.metrics import mean_squared_error  # mean_squared_error = How far predictions are from real
+# Example 1 - House Size -> Price
+X = [[1000],[1500],[2000],[2500]]  # X = Input, Size in sqft, 2D list because sklearn needs 2D
+y = [50, 75, 100, 125]  # y = Output, Price in lakh, 1D list
+model = LinearRegression()  # Create empty model, no learning yet
+model.fit(X, y)  # fit = Learn best line from data
+print(model.predict([[3000]]))  # predict = Use learned line for new size 3000 -> Output [150.]
+print('Slope:', model.coef_)  # coef_ = How much price increases for 1 sqft
+print('Intercept:', model.intercept_)  # intercept_ = Price when size is 0
+# Example 2 - Student Marks -> Salary
+X2 = [[60],[70],[80],[90]]  # X2 = Marks
+y2 = [30000, 40000, 50000, 60000]  # y2 = Salary
+m2 = LinearRegression()  # New model for new data
+m2.fit(X2, y2)  # Learn again
+print(m2.predict([[85]]))  # Predict salary for 85 marks -> [55000.]
+```
+Output Example 1: [150.]  Slope: [0.05]  Intercept: 0.0
+Output Example 2: [55000.]
+How to read: Slope 0.05 means 1 sqft = 0.05 lakh. So 3000 sqft = 150 lakh.
+
+--- L1 DAY 1 - LOGISTIC REGRESSION ---
+What: Predict YES / NO, 1 / 0. Not number, but class.
+Why: Base of classification. Nifty YES/NO, Customer High/Low, Spam/Not Spam - All same.
+```python
+from sklearn.linear_model import LogisticRegression  # Logistic = YES/NO model, uses S-curve
+from sklearn.metrics import accuracy_score  # accuracy = Correct / Total
+# Example 1 - Marks -> Pass / Fail
+X = [[30],[40],[60],[80]]  # Marks
+y = [0,0,1,1]  # 0 = Fail, 1 = Pass
+m = LogisticRegression()  # Create model
+m.fit(X,y)  # Learn boundary - Below 50 Fail, Above 50 Pass
+print(m.predict([[45]]))  # 45 marks -> [0] Fail
+print(m.predict([[75]]))  # 75 marks -> [1] Pass
+print(m.predict_proba([[75]]))  # predict_proba = Probability, e.g. [[0.1 0.9]] = 90% Pass
+# Example 2 - Spend -> High Value Customer
+X2 = [[500],[1000],[3000],[5000]]  # Monthly Spend
+y2 = [0,0,1,1]  # 0 = Low, 1 = High
+m2 = LogisticRegression()  # New model
+m2.fit(X2,y2)  # Learn
+print(m2.predict([[4000]]))  # 4000 spend -> [1] High
+```
+Output: [0] [1] [[0.1 0.9]] [1]
+How to read: predict_proba gives confidence. 0.9 = 90% sure. In real project, we trade / decide only if > 0.60.
+
+--- L1 DAY 2 - KNN + K-MEANS ---
+What KNN: Look at nearest neighbours, copy their answer. What K-Means: Group similar people together, no label needed.
+```python
+from sklearn.neighbors import KNeighborsClassifier  # KNN = Nearest neighbours vote
+from sklearn.cluster import KMeans  # KMeans = Make groups
+# Example 1 - KNN - Fruit by Size and Weight
+X = [[1,100],[2,150],[10,1000],[11,1100]]  # Size, Weight
+y = [0,0,1,1]  # 0 = Apple, 1 = Watermelon
+knn = KNeighborsClassifier(n_neighbors=3)  # n_neighbors=3 = Look at 3 nearest points
+knn.fit(X,y)  # Learn positions
+print(knn.predict([[1.5,120]]))  # Near Apples -> [0]
+# Example 2 - KNN - Customer
+X2 = [[20,500],[25,600],[40,5000],[45,6000]]  # Age, Spend
+y2 = [0,0,1,1]  # 0 = Low, 1 = High
+knn2 = KNeighborsClassifier(n_neighbors=3)  # Same
+knn2.fit(X2,y2)  # Learn
+print(knn2.predict([[22,550]]))  # Near Low -> [0]
+# K-Means - No y needed - Grouping
+from sklearn.cluster import KMeans  # Already imported
+Xc = [[1,100],[2,120],[10,1000],[11,1100]]  # Same data, no labels
+km = KMeans(n_clusters=2, random_state=42)  # n_clusters=2 = Make 2 groups
+print(km.fit_predict(Xc))  # fit_predict = Make groups + tell group number -> [0 0 1 1]
+```
+Output KNN: [0] [0]  KMeans: [0 0 1 1]
+Difference: KNN needs answers to learn. K-Means finds groups without answers.
+
+--- L1 DAY 2 - DECISION TREE + RANDOM FOREST ---
+What: Decision Tree = If-Else questions. Random Forest = 100 Trees vote together.
+```python
+from sklearn.tree import DecisionTreeClassifier  # One tree
+from sklearn.ensemble import RandomForestClassifier  # Many trees
+# Example 1 - Pass if Marks > 50 AND Attendance > 70
+X = [[60,80],[40,80],[70,50],[80,90]]  # Marks, Attendance
+y = [1,0,0,1]  # Pass?
+tree = DecisionTreeClassifier()  # One tree
+tree.fit(X,y)  # Learn If-Else rules
+print(tree.predict([[65,85]]))  # Marks 65, Att 85 -> [1] Pass
+# Example 2 - Random Forest - Same data, more stable
+rf = RandomForestClassifier(n_estimators=100, random_state=42)  # n_estimators=100 = 100 trees vote
+rf.fit(X,y)  # Learn 100 trees
+print(rf.predict([[65,85]]))  # [1] Pass, more reliable than 1 tree
+```
+Output: [1] [1]
+Why Forest better: One tree can overfit - remembers data. 100 trees average out mistakes.
+
+--- L1 DAY 3 - XGBOOST + LIGHTGBM + CATBOOST BASIC ---
+What: Gradient Boosting = Make 300 small trees, each tree fixes previous tree mistake. Best for table data.
+```python
+# Install first: pip install xgboost lightgbm catboost
+from xgboost import XGBClassifier  # XGBoost = Accuracy King
+from lightgbm import LGBMClassifier  # LightGBM = Speed King
+from catboost import CatBoostClassifier  # CatBoost = Category King
+# Example 1 - Same data for all 3
+X = [[20,500],[25,600],[40,5000],[45,6000],[30,2000],[35,3000]]  # Age, Spend
+y = [0,0,1,1,0,1]  # Low / High
+xgb = XGBClassifier(n_estimators=100, max_depth=3, learning_rate=0.1)  # 100 trees, depth 3, slow learning = stable
+xgb.fit(X,y)  # Train
+print('XGB:', xgb.predict([[32,2500]]))  # Predict
+lgb = LGBMClassifier(n_estimators=100, verbose=-1)  # verbose=-1 = No extra logs
+lgb.fit(X,y)  # Train faster
+print('LGB:', lgb.predict([[32,2500]]))  # Predict
+cat = CatBoostClassifier(iterations=100, verbose=False)  # iterations = Number of trees
+cat.fit(X,y)  # Train
+print('CAT:', cat.predict([[32,2500]]))  # Predict
+# Example 2 - With Category - City
+X2 = [[20,500,0],[40,5000,1],[25,600,0],[45,6000,1]]  # Age, Spend, City 0=Mumbai 1=Delhi - CatBoost handles this best
+y2 = [0,1,0,1]  # Low / High
+cat2 = CatBoostClassifier(iterations=100, verbose=False)  # CatBoost best for category
+cat2.fit(X2,y2)  # Train
+print('CAT City:', cat2.predict([[30,2000,0]]))  # Predict
+```
+Output: XGB: [0] or [1] depending on data, LGB: same, CAT: same - All 3 should agree on clear data.
+Which to use? Table + Numbers -> XGBoost. Table + Big data -> LightGBM. Table + Categories -> CatBoost.
+
+--- L1 DAY 3 - DEEP LEARNING ANN BASIC ---
+What: ANN = Layers of neurons. Input -> Hidden -> Output. Learns complex patterns that straight line cannot.
+```python
+# Install: pip install tensorflow
+from tensorflow.keras.models import Sequential  # Sequential = Stack layers one by one
+from tensorflow.keras.layers import Dense  # Dense = Fully connected layer, every neuron connects to next
+# Example 1 - Marks -> Pass, with ANN
+import numpy as np  # numpy = Numbers
+X = np.array([[30.],[40.],[60.],[80.]])  # Marks, float, 2D
+y = np.array([0,0,1,1])  # Pass?
+model = Sequential()  # Empty stack
+model.add(Dense(8, activation='relu', input_shape=(1,)))  # Hidden layer 8 neurons, relu = If negative make 0
+model.add(Dense(1, activation='sigmoid'))  # Output 1 neuron, sigmoid = 0 to 1 probability
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])  # adam = How to learn, loss = How to measure mistake
+model.fit(X, y, epochs=50, verbose=0)  # epochs=50 = See data 50 times
+print(model.predict([[75.]]))  # 75 marks -> [[0.9]] = 90% Pass
+# Example 2 - Spend -> High Value
+X2 = np.array([[500.],[1000.],[3000.],[5000.]])  # Spend
+y2 = np.array([0,0,1,1])  # High?
+m2 = Sequential()  # New model
+m2.add(Dense(8, activation='relu', input_shape=(1,)))  # Same structure
+m2.add(Dense(1, activation='sigmoid'))  # Output
+m2.compile(optimizer='adam', loss='binary_crossentropy')  # Compile
+m2.fit(X2/5000, y2, epochs=50, verbose=0)  # Divide by 5000 = Scaling, important for ANN
+print(m2.predict([[4000./5000]]))  # 4000 spend scaled -> [[0.85]] = High
+```
+Output: [[0.9]] [[0.85]] - Probability, not just 0/1.
+
+================================================================================
+L2 - ADVANCED ML - 3 WEEKS
+================================================================================
+
+--- L2 WEEK 1 - FEATURE ENGINEERING MASTER ---
+Why: 80% of ML is features. Good features + Simple model > Bad features + Advanced model.
+
+1. LAG - What: Yesterday value. Why: Today depends on yesterday.
+```python
+import pandas as pd  # pandas
+df = pd.DataFrame({'close':[100,102,101,105,107]})  # Price 5 days
+df['lag_1'] = df['close'].shift(1)  # shift(1) = Move down 1 row = Yesterday
+df['lag_2'] = df['close'].shift(2)  # shift(2) = 2 days ago
+print(df)  # Output: lag_1 first row NaN because no yesterday
+# Example 2 - Sales Lag
+df2 = pd.DataFrame({'sales':[1000,1200,1100,1500]})  # Sales
+df2['lag_1'] = df2['sales'].shift(1)  # Yesterday sales
+print(df2)  # Same logic, any data
+```
+Output: close lag_1 lag_2 / 100 NaN NaN / 102 100 NaN / 101 102 100 ...
+
+2. ROLLING - What: Average of last N days. Why: Remove noise, show trend.
+```python
+import pandas as pd  # pandas
+df = pd.DataFrame({'close':[100,102,101,105,107,110]})  # Price
+df['ma_3'] = df['close'].rolling(3).mean()  # rolling(3).mean() = Average of last 3 rows
+df['vol_3'] = df['close'].rolling(3).std()  # std = How much jumping - Volatility
+print(df)  # First 2 rows NaN because need 3 values
+# Example 2 - Temperature Rolling
+df2 = pd.DataFrame({'temp':[30,32,31,35,36]})  # Temp
+df2['ma_3'] = df2['temp'].rolling(3).mean()  # Same
+print(df2)  # Same logic
+```
+
+3. EXPANDING - What: Average from start till now. Why: Long-term average.
+```python
+import pandas as pd  # pandas
+df = pd.DataFrame({'close':[100,102,101,105]})  # Price
+df['exp_mean'] = df['close'].expanding().mean()  # expanding().mean() = Average from row 0 to current row
+print(df)  # Row 0:100, Row1:(100+102)/2=101, Row2:(100+102+101)/3=101, Row3:102
+# Example 2 - Marks Expanding
+df2 = pd.DataFrame({'marks':[60,70,80]})  # Marks
+df2['exp_mean'] = df2['marks'].expanding().mean()  # Same
+print(df2)  # 60, 65, 70
+```
+
+4. TARGET ENCODING - What: Replace Category with Average Target for that Category. Why: City Mumbai average spend 5000, City Delhi 3000 - Number is more useful than name.
+```python
+import pandas as pd  # pandas
+df = pd.DataFrame({'city':['Mumbai','Delhi','Mumbai','Delhi'], 'spend':[5000,3000,6000,2500]})  # City + Spend
+target_map = df.groupby('city')['spend'].mean()  # groupby = Group by city, mean = Average spend per city
+print(target_map)  # Mumbai 5500, Delhi 2750
+df['city_target'] = df['city'].map(target_map)  # map = Replace city name with its average
+print(df)  # Now city is number, model can use it
+# Example 2 - Product Target
+df2 = pd.DataFrame({'product':['A','B','A','B'], 'sales':[100,200,120,180]})  # Product
+m2 = df2.groupby('product')['sales'].mean()  # Average per product
+df2['product_target'] = df2['product'].map(m2)  # Replace
+print(df2)  # A 110, B 190
+```
+Warning: Do Target Encoding ONLY on Train data, else Leakage. Use cross-validation.
+
+5. FREQUENCY ENCODING - What: Replace Category with How many times it appears. Why: Rare city = 1 time, Common city = 1000 times - Rarity is signal.
+```python
+import pandas as pd  # pandas
+df = pd.DataFrame({'city':['Mumbai','Mumbai','Mumbai','Delhi']})  # City
+freq = df['city'].value_counts()  # value_counts = Count each city
+print(freq)  # Mumbai 3, Delhi 1
+df['city_freq'] = df['city'].map(freq)  # Replace with count
+print(df)  # Mumbai -> 3, Delhi -> 1
+# Example 2 - Product Frequency
+df2 = pd.DataFrame({'product':['A','A','B']})  # Product
+f2 = df2['product'].value_counts()  # Count
+df2['product_freq'] = df2['product'].map(f2)  # Replace
+print(df2)  # A 2, B 1
+```
+
+--- L2 WEEK 1 - MISSING VALUE MASTER ---
+What: Empty cells. Why: Model cannot learn from empty. Must fill smartly, not just 0.
+```python
+import pandas as pd  # pandas
+import numpy as np  # numpy for NaN
+from sklearn.impute import SimpleImputer, KNNImputer  # Imputer = Filler
+# Example 1 - Simple - Fill with Mean
+df = pd.DataFrame({'age':[20, np.nan, 30, 40]})  # Age with one missing
+print(df)  # NaN row
+imp = SimpleImputer(strategy='mean')  # strategy='mean' = Fill with average 30
+print(imp.fit_transform(df))  # Output [[20.],[30.],[30.],[40.]] - NaN becomes 30
+# Example 2 - KNN - Fill with Nearest Neighbours - Smarter
+df2 = pd.DataFrame({'age':[20, np.nan, 30, 40], 'spend':[500,600,700,800]})  # Age + Spend, Spend helps guess Age
+knn_imp = KNNImputer(n_neighbors=2)  # Look at 2 nearest rows by Spend
+print(knn_imp.fit_transform(df2))  # NaN Age filled by neighbours Age average
+```
+Rule: If missing < 5%, fill Mean. If missing 5-30%, use KNN. If missing > 50%, drop column.
+
+--- L2 WEEK 1 - OUTLIER MASTER ---
+What: Very big / very small value that breaks model. Example: Salary 10 lakh, one person 1 Cr - That one point pulls line.
+```python
+import pandas as pd  # pandas
+import numpy as np  # numpy
+# Example 1 - IQR Method - Find Outliers
+df = pd.DataFrame({'salary':[30000,35000,40000,1000000]})  # Last is outlier
+q1 = df['salary'].quantile(0.25)  # quantile 25% = First quarter
+q3 = df['salary'].quantile(0.75)  # quantile 75% = Third quarter
+iqr = q3 - q1  # IQR = Middle 50% spread
+lower = q1 - 1.5*iqr  # Lower limit
+upper = q3 + 1.5*iqr  # Upper limit
+print('Lower', lower, 'Upper', upper)  # 1000000 is above Upper = Outlier
+print(df[(df['salary']>=lower) & (df['salary']<=upper)])  # Keep only normal
+# Example 2 - Clip / Winsorize - Do not delete, just cap
+df2 = pd.DataFrame({'marks':[50,60,70,1000]})  # 1000 is outlier, marks max 100
+df2['marks_clipped'] = df2['marks'].clip(upper=100)  # clip = If >100 make 100, if <0 make 0
+print(df2)  # 1000 becomes 100, not deleted
+```
+When to delete vs clip? Delete if data is wrong typing error. Clip if data is real but extreme.
+
+--- L2 WEEK 1 - SCALING MASTER ---
+What: Make all features same scale. Volume in lakhs, RSI 0-100 - Volume will dominate if not scaled.
+```python
+from sklearn.preprocessing import StandardScaler, MinMaxScaler, RobustScaler  # 3 scalers
+# Example 1 - StandardScaler - Mean 0, Std 1 - Best for Logistic, KNN, ANN
+X = [[1000],[2000],[3000]]  # Spend
+sc = StandardScaler()  # Create
+print(sc.fit_transform(X))  # Output [[-1.22],[0.],[1.22]] - Mean becomes 0
+# Example 2 - MinMaxScaler - 0 to 1 - Best for Image, Neural Net
+mm = MinMaxScaler()  # Create
+print(mm.fit_transform(X))  # Output [[0.],[0.5],[1.]] - Min becomes 0, Max becomes 1
+# Example 3 - RobustScaler - Uses Median, Best when Outliers present
+X2 = [[1000],[2000],[100000]]  # Last is outlier
+rb = RobustScaler()  # Uses median, not mean, so outlier does not pull
+print(rb.fit_transform(X2))  # Output stable, not broken by outlier
+```
+Rule: Tree models - XGBoost, RandomForest - Do NOT need scaling. Linear, KNN, ANN - NEED scaling.
+
+--- L2 WEEK 1 - FEATURE SELECTION MASTER ---
+What: Out of 100 features, which 10 are really useful? Remove useless, model becomes faster + better.
+```python
+from sklearn.ensemble import RandomForestClassifier  # Forest gives importance
+import pandas as pd  # pandas
+# Example 1 - Feature Importance from Forest
+X = [[20,500,1],[25,600,2],[40,5000,3],[45,6000,4]]  # Age, Spend, Useless Random Number
+y = [0,0,1,1]  # Low / High
+rf = RandomForestClassifier(random_state=42)  # Create
+rf.fit(X,y)  # Train
+print(rf.feature_importances_)  # Output e.g. [0.1 0.8 0.1] - Spend 0.8 = Most important, Random 0.1 = Useless
+# Example 2 - SHAP Selection - More accurate
+# pip install shap
+import shap  # SHAP
+explainer = shap.TreeExplainer(rf)  # TreeExplainer for Forest
+vals = explainer.shap_values(X)  # SHAP values
+print(vals)  # Positive = Pushes to YES, Negative = Pushes to NO
+```
+Rule: Drop features with importance < 0.01. Keep top 10-20 only.
+
+--- L2 WEEK 2 - MODEL MASTER + TUNING MASTER ---
+XGBoost Tuning: n_estimators=300 trees, max_depth=5 how deep tree, learning_rate=0.05 how fast learn, subsample=0.8 use 80% data per tree, colsample=0.8 use 80% features per tree.
+LightGBM Tuning: Same, plus num_leaves=31, min_child_samples=20.
+CatBoost Tuning: iterations=300, depth=6, learning_rate=0.05.
+```python
+from xgboost import XGBClassifier  # XGBoost
+from sklearn.model_selection import GridSearchCV, RandomizedSearchCV  # Search best settings
+# Example 1 - GridSearch - Try all combos, slow but sure
+X = [[20,500],[25,600],[40,5000],[45,6000],[30,2000],[35,3000]]  # Data
+y = [0,0,1,1,0,1]  # Label
+params = {'max_depth':[3,5], 'learning_rate':[0.05,0.1]}  # Try 2x2 = 4 combos
+grid = GridSearchCV(XGBClassifier(), params, cv=3)  # cv=3 = Test 3 times
+grid.fit(X,y)  # Try all
+print(grid.best_params_)  # Best combo, e.g. {'max_depth':3, 'learning_rate':0.05}
+# Example 2 - Optuna - Smart search, faster, Expert way
+# pip install optuna
+import optuna  # Optuna
+def objective(trial):  # Trial = One try
+    depth = trial.suggest_int('max_depth', 3, 8)  # Suggest depth 3 to 8
+    lr = trial.suggest_float('learning_rate', 0.01, 0.2)  # Suggest lr 0.01 to 0.2
+    m = XGBClassifier(max_depth=depth, learning_rate=lr, n_estimators=100)  # Create with suggested
+    m.fit(X,y)  # Train
+    return m.score(X,y)  # Return accuracy, Optuna will try to maximize
+study = optuna.create_study(direction='maximize')  # Maximize accuracy
+study.optimize(objective, n_trials=10)  # Try 10 times smartly
+print(study.best_params)  # Best params found
+```
+
+--- L2 WEEK 2 - IMBALANCED DATA MASTER ---
+What: YES=90, NO=10 - Model learns to always say YES, gets 90% accuracy but useless. Must fix.
+```python
+from imblearn.over_sampling import SMOTE  # SMOTE = Make synthetic NO examples
+from sklearn.ensemble import RandomForestClassifier  # Forest
+# Example 1 - Without SMOTE - Biased
+X = [[1],[2],[3],[4],[5],[6],[7],[8],[9],[10]]  # Data 10 rows
+y = [1,1,1,1,1,1,1,1,1,0]  # 9 YES, 1 NO - Imbalanced
+print('Before:', y)  # 9 vs 1
+# Example 2 - With SMOTE - Balanced
+sm = SMOTE(random_state=42)  # Create SMOTE
+Xb, yb = sm.fit_resample(X,y)  # Make synthetic NO to balance
+print('After:', list(yb))  # Now 9 YES, 9 NO - Balanced
+# Threshold Tuning - Do not use 0.5 always
+m = RandomForestClassifier(random_state=42)  # Model
+m.fit(Xb, yb)  # Train on balanced
+probs = m.predict_proba([[5]])  # Probability e.g. [[0.4 0.6]]
+print(probs)  # If probs 0.6, with threshold 0.5 -> YES, with threshold 0.7 -> NO. Choose threshold by business.
+```
+Rule: Use class_weight='balanced' in model as first fix, SMOTE as second fix.
+
+--- L2 WEEK 2 - CROSS VALIDATION MASTER ---
+What: Do not test once, test 5 times on different parts. Else luck gives high accuracy.
+```python
+from sklearn.model_selection import KFold, StratifiedKFold, TimeSeriesSplit, cross_val_score  # Splits
+from sklearn.linear_model import LogisticRegression  # Model
+# Example 1 - KFold - For normal data
+X = [[1],[2],[3],[4],[5],[6]]  # Data
+y = [0,1,0,1,0,1]  # Label
+scores = cross_val_score(LogisticRegression(), X, y, cv=3)  # cv=3 = Split into 3 parts, test 3 times
+print(scores)  # e.g. [0.8 0.9 0.85] - Average = Real accuracy
+# Example 2 - TimeSeriesSplit - For Time data - NEVER shuffle
+X2 = [[1],[2],[3],[4],[5],[6]]  # Time data - Day 1 to 6
+y2 = [0,1,0,1,0,1]  # Label
+ts = TimeSeriesSplit(n_splits=3)  # Train Past, Test Future, step by step
+for train_idx, test_idx in ts.split(X2):  # Loop
+    print('Train:', train_idx, 'Test:', test_idx)  # Train always before Test, no future leakage
+```
+Output TimeSeries: Train [0 1] Test [2], Train [0 1 2] Test [3], Train [0 1 2 3] Test [4] - Correct.
+
+--- L2 WEEK 3 - EVALUATION + EXPLAINABILITY MASTER ---
+Metrics: Accuracy = Correct/Total. Precision = When model says YES, how many really YES. Recall = Out of all real YES, how many caught. F1 = Balance of Precision+Recall. ROC-AUC = Overall quality 0 to 1, 0.9+ good.
+```python
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, classification_report, roc_auc_score  # Metrics
+# Example 1 - Small
+y_true = [1,1,0,0,1,0]  # Real
+y_pred = [1,0,0,0,1,1]  # Predicted - 2 mistakes
+print('Accuracy:', accuracy_score(y_true, y_pred))  # 4/6 = 0.66
+print('Precision:', precision_score(y_true, y_pred))  # When says YES, how many correct?
+print('Recall:', recall_score(y_true, y_pred))  # Out of real YES, how many caught?
+print('Confusion Matrix:')  # [[TN FP],[FN TP]]
+print(confusion_matrix(y_true, y_pred))  # [[2 1],[1 2]] - TN=2, FP=1, FN=1, TP=2
+print(classification_report(y_true, y_pred))  # Full report
+# Example 2 - Confusion Matrix Reading
+# TN = Model says NO, Real NO - Correct. FP = Model says YES, Real NO - Wrong, False Alarm.
+# FN = Model says NO, Real YES - Wrong, Missed. TP = Model says YES, Real YES - Correct.
+# In Fraud: FN is dangerous - Missed fraud. In Trading: FP is dangerous - Wrong YES loses money.
+```
+
+SHAP MASTER - Why model said YES?
+```python
+# pip install shap
+import shap  # SHAP
+from sklearn.ensemble import RandomForestClassifier  # Forest
+X = [[20,500],[25,600],[40,5000],[45,6000]]  # Age, Spend
+y = [0,0,1,1]  # Low/High
+m = RandomForestClassifier(random_state=42)  # Model
+m.fit(X,y)  # Train
+explainer = shap.TreeExplainer(m)  # Explainer for Tree models
+vals = explainer.shap_values(X)  # SHAP values for each row, each feature
+print(vals)  # Positive = Pushes to YES, Negative = Pushes to NO
+# Example 2 - One person explanation
+print('Person 3:', X[2], 'SHAP:', vals[1][2] if isinstance(vals, list) else vals[2])  # Person 3 Spend 5000 pushes to YES
+```
+How to read SHAP: If Spend SHAP = +0.4, Age SHAP = -0.1, then Spend made model say YES, Age tried to say NO, but Spend won.
+
+ERROR ANALYSIS - Where model fails?
+```python
+# After prediction, check where model was wrong
+y_true = [1,1,0,0]  # Real
+y_pred = [1,0,0,1]  # Predicted
+for i in range(len(y_true)):  # Loop all
+    if y_true[i] != y_pred[i]:  # If wrong
+        print(f'Row {i} Wrong: Real {y_true[i]} Pred {y_pred[i]}')  # Print wrong rows
+# Then look at those rows - Are they all young? All low spend? That is pattern of failure. Fix by adding feature for that group.
+```
+
+================================================================================
+L3 - DEEP LEARNING + TIME SERIES + TEXT + IMAGE - 4 WEEKS
+================================================================================
+
+--- L3 WEEK 4 - TIME SERIES MASTER ---
+ARIMA: Old Time Series. AR = Use past values, I = Make data stable by differencing, MA = Use past errors. Example: ARIMA(5,1,0) = Use last 5 values, difference 1 time.
+SARIMA: ARIMA + Seasonality. Example: Sales every Diwali goes up - SARIMA handles season.
+Prophet: Facebook library, handles holidays, trend, season automatically. Best for business sales.
+```python
+# pip install pmdarima statsmodels prophet
+from statsmodels.tsa.arima.model import ARIMA  # ARIMA
+import pandas as pd  # pandas
+# Example 1 - ARIMA - Sales
+sales = [100,110,105,120,130,125,140]  # Sales 7 months
+model = ARIMA(sales, order=(2,1,0))  # order=(p=2 past values, d=1 difference, q=0 errors)
+res = model.fit()  # Fit
+print(res.forecast(steps=2))  # Forecast next 2 months
+# Example 2 - Differencing - Make stable
+s = pd.Series([100,110,105,120])  # Sales
+print(s.diff())  # diff = Today - Yesterday -> [NaN, 10, -5, 15] - Now stable, mean near 0
+```
+LSTM: Memory model. Has 3 gates - Forget gate (what to forget), Input gate (what to remember), Output gate (what to output). Remembers 50 days back.
+GRU: LSTM lite, 2 gates, faster, almost same accuracy.
+Bi-LSTM: LSTM forward + backward. Looks at past AND future in training. Best for text.
+```python
+# pip install tensorflow
+from tensorflow.keras.models import Sequential  # Stack
+from tensorflow.keras.layers import LSTM, GRU, Bidirectional, Dense, Dropout  # Layers
+import numpy as np  # numpy
+# Example 1 - LSTM - Predict next number
+X = np.random.rand(100, 10, 1)  # 100 samples, 10 time steps, 1 feature - Shape must be 3D for LSTM
+y = np.random.randint(0,2,100)  # 0/1
+m = Sequential()  # Stack
+m.add(LSTM(64, return_sequences=True, input_shape=(10,1)))  # LSTM 64 neurons, return_sequences=True = Pass full sequence to next layer
+m.add(Dropout(0.2))  # Dropout 0.2 = Off 20% neurons to prevent overfitting
+m.add(LSTM(32))  # Second LSTM 32 neurons, return_sequences=False = Only last output
+m.add(Dense(1, activation='sigmoid'))  # Output YES/NO probability
+m.compile(optimizer='adam', loss='binary_crossentropy')  # Compile
+m.fit(X, y, epochs=5, verbose=0)  # Train 5 epochs
+print('LSTM trained')  # Done
+# Example 2 - GRU - Faster version
+m2 = Sequential()  # Stack
+m2.add(GRU(64, input_shape=(10,1)))  # GRU instead of LSTM, 2 gates, faster
+m2.add(Dense(1, activation='sigmoid'))  # Output
+m2.compile(optimizer='adam', loss='binary_crossentropy')  # Compile
+m2.fit(X, y, epochs=5, verbose=0)  # Train
+print('GRU trained')  # Done
+# Example 3 - Bi-LSTM - Forward + Backward
+m3 = Sequential()  # Stack
+m3.add(Bidirectional(LSTM(32), input_shape=(10,1)))  # Bidirectional = Forward + Backward together
+m3.add(Dense(1, activation='sigmoid'))  # Output
+m3.compile(optimizer='adam', loss='binary_crossentropy')  # Compile
+m3.fit(X, y, epochs=5, verbose=0)  # Train
+print('Bi-LSTM trained')  # Done
+```
+Transformer for Time Series: Attention = Look at all past days at once, give weight to important days. Example: For predicting tomorrow, last Diwali day is more important than yesterday - Attention gives more weight to Diwali day. LSTM looks one by one, Transformer looks all at once - Faster + Better for long past.
+```python
+from tensorflow.keras.layers import MultiHeadAttention, LayerNormalization  # Transformer layers
+# MultiHeadAttention = Many attentions in parallel, each head looks at different pattern
+# LayerNormalization = Make values stable, like StandardScaler for Deep Learning
+# Code for full Transformer is long - Use Hugging Face for ready Transformer, or Keras example in docs - Concept is Attention.
+print('Transformer = Attention + No need to go step by step')  # Concept
+```
+Walk-Forward + Backtesting: Train Jan-Feb, Test March. Then Train Jan-Mar, Test April. Step by step like real life.
+```python
+# Example - Walk Forward
+data = list(range(100))  # 100 days
+for i in range(60, 90, 10):  # Start 60, step 10
+    train = data[:i]  # Train = Past till i
+    test = data[i:i+10]  # Test = Next 10 days
+    print(f'Train 0-{i}, Test {i}-{i+10}')  # Print
+```
+
+--- L3 WEEK 5 - NLP + TEXT MASTER ---
+Tokenization: Split sentence into words / pieces. Example: 'I love ML' -> ['I','love','ML']
+TF-IDF: TF = How many times word appears in this doc, IDF = How rare word is in all docs. 'The' appears everywhere -> Low IDF, 'XGBoost' appears rarely -> High IDF. So TF-IDF gives weight to rare important words.
+Word2Vec: Word -> Vector (numbers). Similar words have similar vectors. King - Man + Woman = Queen. Because vectors capture meaning.
+BERT Embedding: Word meaning depends on sentence. 'Bank' in 'River Bank' vs 'Money Bank' - Different vectors. BERT understands context.
+```python
+# Tokenization Example 1 - Simple split
+text = 'I love Machine Learning'  # Sentence
+print(text.split())  # split = Split by space -> ['I','love','Machine','Learning']
+# Example 2 - TF-IDF
+from sklearn.feature_extraction.text import TfidfVectorizer  # TF-IDF
+docs = ['I love ML', 'I love AI', 'ML is great']  # 3 docs
+vec = TfidfVectorizer()  # Create
+print(vec.fit_transform(docs).toarray())  # TF-IDF matrix - Numbers for each word
+print(vec.get_feature_names_out())  # Words list
+# Example 3 - Word2Vec
+# pip install gensim
+from gensim.models import Word2Vec  # Word2Vec
+sentences = [['i','love','ml'], ['i','love','ai']]  # Sentences as list of words
+w2v = Word2Vec(sentences, vector_size=10, min_count=1)  # vector_size=10 = Each word becomes 10 numbers
+print(w2v.wv['love'])  # Vector for 'love' - 10 numbers
+# Example 4 - Hugging Face BERT - Ready model
+# pip install transformers torch
+from transformers import AutoTokenizer, AutoModel  # Hugging Face
+tok = AutoTokenizer.from_pretrained('distilbert-base-uncased')  # DistilBERT = Smaller, Faster BERT
+tokens = tok('I love ML', return_tensors='pt')  # Tokenize + Convert to PyTorch tensor
+print(tokens)  # Input IDs - Numbers for BERT
+# Text Classification - Is review Positive / Negative?
+from transformers import pipeline  # pipeline = Ready task in 1 line
+# classifier = pipeline('sentiment-analysis')  # Uncomment if internet - Downloads model
+# print(classifier('I love this product'))  # Output [{'label':'POSITIVE','score':0.99}]
+# NER - Name Entity Recognition - Find Person, Place, Company in text
+# ner = pipeline('ner')  # Ready NER
+# print(ner('Hyarel works in Nagpur'))  # Output: Hyarel = PERSON, Nagpur = LOCATION
+print('NER Example: Hyarel=PERSON, Nagpur=LOCATION')  # Without internet, this is concept
+```
+
+--- L3 WEEK 6 - COMPUTER VISION MASTER ---
+CNN: Convolution = Slide small window over image, find edges, shapes. Pooling = Shrink image, keep important. Fully Connected = Decide class.
+ResNet: Very deep CNN, with Skip Connection - If layer fails, skip it. Allows 100+ layers without vanishing.
+EfficientNet: Best accuracy with less compute. Scales depth, width, resolution together, not one by one.
+Object Detection YOLO: YOLO = You Only Look Once. One pass over image, finds all objects + boxes. Fast, real-time. Example: Find cars in road video.
+Segmentation U-Net: Not just box, but pixel-by-pixel - Which pixel is car, which is road? Used in medical - Which pixel is tumour?
+```python
+# pip install tensorflow
+from tensorflow.keras.models import Sequential  # Stack
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense  # CNN layers
+# Example 1 - CNN - Image 28x28, 1 channel (grayscale)
+cnn = Sequential()  # Stack
+cnn.add(Conv2D(32, (3,3), activation='relu', input_shape=(28,28,1)))  # Conv2D 32 filters, 3x3 window, find edges
+cnn.add(MaxPooling2D((2,2)))  # MaxPooling 2x2 = Shrink 28x28 to 14x14, keep max
+cnn.add(Flatten())  # Flatten = 2D to 1D, for Dense layer
+cnn.add(Dense(10, activation='softmax'))  # 10 classes, softmax = Probability for each class
+cnn.compile(optimizer='adam', loss='sparse_categorical_crossentropy')  # Compile
+print(cnn.summary())  # Print layers
+# Example 2 - ResNet / EfficientNet - Use ready model, do not make from zero
+from tensorflow.keras.applications import ResNet50, EfficientNetB0  # Ready models
+res = ResNet50(weights='imagenet', include_top=False)  # weights='imagenet' = Already trained on 1 crore images, include_top=False = Remove last layer, add your own
+eff = EfficientNetB0(weights='imagenet', include_top=False)  # Same, EfficientNet
+print('ResNet + EfficientNet loaded - Use for Transfer Learning')  # Transfer Learning = Use ready model, train only last layer on your data
+# YOLO Example - Concept
+# pip install ultralytics
+# from ultralytics import YOLO  # YOLO
+# model = YOLO('yolov8n.pt')  # Load ready YOLO
+# results = model('image.jpg')  # Detect objects, returns boxes
+print('YOLO Example: Input image.jpg -> Output boxes for car, person, dog')  # Concept
+```
+
+--- L3 WEEK 7 - CLUSTERING + DIMENSIONALITY + ANOMALY + RECOMMENDATION ---
+K-Means: Make K groups by distance. DBSCAN: Make groups by density, finds outliers automatically, no need to tell K. Hierarchical: Tree of groups, cut tree at any level. GMM: Groups as bell curves, soft - One point can be 70% Group A, 30% Group B.
+PCA: 100 features -> 2 features, keep max variance. t-SNE: 100 -> 2, keep neighbours together, best for visualization, slow. UMAP: Like t-SNE but faster, keeps global + local.
+Anomaly: Isolation Forest = Isolate outlier quickly, outlier needs few cuts. Autoencoder = Learn normal, if reconstruction error high, then anomaly.
+Recommendation: Collaborative Filtering = People who liked A also liked B. Matrix Factorization = Break user-item matrix into 2 small matrices, fill missing ratings.
+```python
+from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering  # Clustering
+from sklearn.mixture import GaussianMixture  # GMM
+from sklearn.decomposition import PCA  # PCA
+from sklearn.manifold import TSNE  # t-SNE
+from sklearn.ensemble import IsolationForest  # Anomaly
+# Example 1 - K-Means vs DBSCAN
+X = [[1,1],[1,2],[10,10],[10,11],[100,100]]  # Last is outlier
+print('KMeans:', KMeans(n_clusters=2, random_state=42).fit_predict(X))  # Needs K=2, outlier forced into group
+print('DBSCAN:', DBSCAN(eps=3, min_samples=2).fit_predict(X))  # eps=3 distance, min_samples=2 - Outlier becomes -1 = Noise
+# Example 2 - PCA 100 -> 2
+import numpy as np  # numpy
+X2 = np.random.rand(50, 10)  # 50 rows, 10 features
+pca = PCA(n_components=2)  # Keep 2 components
+print(pca.fit_transform(X2).shape)  # Output (50,2) - Now can plot in 2D chart
+# Example 3 - Anomaly - Fraud
+X3 = [[100],[110],[105],[10000]]  # Last is fraud
+iso = IsolationForest(random_state=42)  # Create
+print(iso.fit_predict(X3))  # Output [1 1 1 -1] - -1 = Anomaly
+# Example 4 - Recommendation - Simple Collaborative
+print('User A liked Movie 1,2. User B liked Movie 1,2,3. Recommend Movie 3 to User A.')  # Collaborative logic
+```
+
+================================================================================
+L4 - MLOPS + PRODUCTION ML - 3 WEEKS
+================================================================================
+
+--- L4 WEEK 8 - MODEL SERVING MASTER ---
+Pickle: Save Python object to file. Joblib: Like Pickle but faster for big NumPy arrays. ONNX: Save model in universal format, works in Python, Java, C++, Mobile - One model, any language.
+FastAPI: Make model as API. POST /predict with JSON, returns prediction. Java + React can call it.
+Docker: Pack model + code + libraries in one box. Works on any laptop, any cloud, same result.
+```python
+# Save Model - Example 1 - Pickle
+import pickle  # Pickle
+from sklearn.linear_model import LogisticRegression  # Model
+m = LogisticRegression()  # Create
+m.fit([[1],[2],[3]], [0,0,1])  # Train small
+with open('model.pkl','wb') as f:  # wb = Write binary
+    pickle.dump(m, f)  # dump = Save model to file
+with open('model.pkl','rb') as f:  # rb = Read binary
+    loaded = pickle.load(f)  # load = Load back
+print(loaded.predict([[2.5]]))  # Use loaded model -> [0] or [1]
+# Example 2 - Joblib - Better for big models
+import joblib  # Joblib
+joblib.dump(m, 'model.joblib')  # Save
+loaded2 = joblib.load('model.joblib')  # Load
+print(loaded2.predict([[2.5]]))  # Use
+# Example 3 - FastAPI - Model as API
+# File: app.py
+# from fastapi import FastAPI  # FastAPI
+# app = FastAPI()  # Create app
+# @app.post('/predict')  # POST endpoint
+# def predict(data: dict):  # data = {'age':35, 'spend':2500}
+#     return {'prediction': int(loaded.predict([[data['age'], data['spend']]])[0])}  # Return JSON
+# Run: uvicorn app:app --port 8000  # Start server
+# Test: curl -X POST http://localhost:8000/predict -d '{"age":35,"spend":2500}'
+print('FastAPI Example: POST /predict with JSON -> Returns prediction JSON')  # Concept
+# Docker Example
+# Dockerfile: FROM python:3.11-slim / WORKDIR /app / COPY requirements.txt . / RUN pip install -r requirements.txt / COPY . . / CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8000"]
+print('Docker: Build docker build -t my-model:v1 . , Run docker run -p 8000:8000 my-model:v1')  # Commands
+```
+
+--- L4 WEEK 9 - PIPELINE + TRACKING MASTER ---
+MLflow: Track experiments. Which model, which settings, which accuracy? Save model v1, v2, v3. Which is live? MLflow answers.
+Pipeline: Data -> Clean -> Train -> Evaluate -> Deploy - One command, no manual steps. If you do manually, you will forget one step.
+DVC: Data Version Control. Data v1, v2 - Like Git for data. If new data breaks model, go back to old data.
+```python
+# pip install mlflow
+# Example 1 - MLflow Tracking
+# import mlflow  # MLflow
+# with mlflow.start_run():  # Start experiment
+#     mlflow.log_param('max_depth', 5)  # Log setting
+#     mlflow.log_metric('accuracy', 0.92)  # Log result
+#     mlflow.sklearn.log_model(m, 'model')  # Save model in MLflow
+# Run: mlflow ui  # Open dashboard at localhost:5000
+print('MLflow: mlflow ui -> See all experiments, compare accuracy, download best model')  # Concept
+# Example 2 - Pipeline - sklearn Pipeline
+from sklearn.pipeline import Pipeline  # Pipeline
+from sklearn.preprocessing import StandardScaler  # Scaler
+from sklearn.linear_model import LogisticRegression  # Model
+pipe = Pipeline([('scaler', StandardScaler()), ('model', LogisticRegression())])  # Steps: First scale, then model - One object
+pipe.fit([[1000],[2000],[3000]], [0,0,1])  # Fit does scaling + training together, no forgetting
+print(pipe.predict([[2500]]))  # Predict does scaling + prediction together
+# Example 3 - DVC
+# Commands: dvc init, dvc add data.csv, git add data.csv.dvc, dvc push - Data version saved
+print('DVC: dvc add data.csv -> Data version v1 saved, can go back anytime')  # Concept
+```
+
+--- L4 WEEK 10 - MONITORING + CLOUD MASTER ---
+DATA DRIFT - FULL EXPLANATION - READ THIS CAREFULLY BOSS
+What is Data Drift? Data Drift means Input Data Changes With Time.
+Example 1 - Simple: In January, average customer age = 30. In June, average age = 50. Age distribution changed. Model was trained on age 30 people, now seeing age 50 people. Model will fail, because it never saw age 50.
+Example 2 - Nifty: In April, Nifty range 24000-25000. In December, Nifty range 26000-27000. Price range changed. Model trained on 24000 will fail on 26000.
+Why Data Drift is used? To detect when model becomes old, BEFORE it starts giving wrong answers. Without drift detection, you will trust wrong model for months.
+How to detect? Compare Train Data vs Live Data. If average, distribution, missing values changed > 20%, then Drift = Yes.
+What to do after Drift? Retrain model on new data. Do not use old model.
+```python
+# Data Drift - Example 1 - Age Drift
+import pandas as pd  # pandas
+train_age_mean = 30  # Train data average age 30
+live_age_mean = 50  # Live data average age 50
+drift = abs(live_age_mean - train_age_mean) / train_age_mean  # Drift %
+print(f'Drift: {drift*100:.1f}%')  # 66% drift - Very high, retrain needed
+if drift > 0.2:  # If drift > 20%
+    print('ALERT: Data Drift Detected - Retrain Model')  # Alert
+# Example 2 - Price Drift - Using Evidently AI
+# pip install evidently
+# from evidently import Report  # Evidently
+# Report = Compare train_df vs live_df, gives HTML report with drift score per column
+print('Evidently: Gives report - Which column drifted? Age drifted, Spend not drifted.')  # Concept
+```
+
+MODEL DRIFT - What: Model Accuracy Drops With Time, Even If Data Looks Same. Example: Model accuracy in Jan 92%, in June 70% - Model drifted. Cause: People behaviour changed, market changed, but data looks same. Fix: Monitor accuracy daily, retrain if drops > 5%.
+```python
+# Model Drift - Example
+jan_accuracy = 0.92  # Jan
+june_accuracy = 0.70  # June
+print(f'Accuracy Drop: {(jan_accuracy-june_accuracy)*100:.1f}%')  # 22% drop - Model Drift
+if jan_accuracy - june_accuracy > 0.05:  # If drop > 5%
+    print('ALERT: Model Drift - Retrain')  # Alert
+```
+
+CLOUD + MONITORING
+```python
+# Prometheus + Grafana - Monitoring
+# Prometheus = Collect numbers - How many predictions today? How many errors?
+# Grafana = Show numbers as beautiful dashboard - Charts, Alerts
+# Cloud: AWS EKS = Kubernetes on AWS, S3 = Store data/models, RDS = Postgres on cloud
+# CI/CD for ML: Push code to GitHub -> GitHub Actions runs tests -> If pass, auto deploy to cloud - No manual deploy
+print('CI/CD: git push -> Test -> Deploy automatically')  # Concept
+```
+
+================================================================================
+L5 - EXPERT / ARCHITECT ML - 2 WEEKS
+================================================================================
+
+--- L5 WEEK 11 - LLM + RAG + AGENTIC AI MASTER ---
+LLM: Large Language Model - Trained on internet text, predicts next word. GPT, Llama, Mistral are LLMs.
+Prompt Engineering: How to ask LLM to get good answer. Example: Bad: 'Tell about Nifty' Good: 'You are expert analyst, explain Nifty in 3 points, with numbers, for beginner'
+Fine-Tuning: Train ready LLM on your data, so it becomes expert in your domain. Example: Fine-tune Llama on 1000 customer chats, now it answers like your support team.
+LoRA: Low Rank Adaptation - Fine-tune with less memory. Instead of training all 7B parameters, train only small adapter. 10x cheaper, same result.
+RAG: Retrieval Augmented Generation. LLM does NOT know your private data. RAG = First search your documents, then give documents + question to LLM, LLM answers from documents. No hallucination.
+Chunking: Split big document into small pieces 500 words each. Why? LLM cannot read 100 page PDF at once. Small chunks fit.
+Embedding: Text -> Numbers (vector). Similar meaning -> Similar numbers. 'Cat' and 'Dog' vectors close, 'Cat' and 'Car' vectors far.
+Retrieval: Search similar chunks by vector distance. Question vector vs Chunk vectors, pick top 3 closest.
+Re-ranking: First retrieval gives 20 chunks, Re-ranking re-sorts and picks best 3. More accurate.
+LangChain: Chain LLM + Tools + Data. Example: LLM -> Search Tool -> Calculator Tool -> Answer.
+LangGraph: Agent with steps, loops, decisions. Example: Agent checks price, if price > X then sell, else wait, loop every hour.
+Agentic AI: Agent that completes task alone using tools. Example: 'Book my flight' - Agent searches flights, compares prices, books, sends confirmation - No human in middle.
+```python
+# Example 1 - Prompt Engineering
+bad_prompt = 'Tell about Nifty'  # Bad - Vague
+good_prompt = 'You are expert analyst. Explain Nifty in 3 points, with numbers, for beginner, in simple words.'  # Good - Role + Format + Audience
+print(good_prompt)  # Good prompt gives good answer
+# Example 2 - RAG Steps - Code Concept
+# Step 1 Chunking: doc = 'Long PDF 100 pages' -> chunks = [chunk1 500 words, chunk2 500 words, ...]
+# Step 2 Embedding: vector = embed(chunk)  # Text to numbers
+# Step 3 Store: ChromaDB / FAISS - Save vectors
+# Step 4 Retrieval: question_vector = embed('What is Nifty?') -> Find top 3 chunks closest to question
+# Step 5 Generation: LLM(question + top3_chunks) -> Answer from chunks, not hallucination
+print('RAG = Search + LLM, not LLM alone')  # Concept
+# Example 3 - LangChain / LangGraph Concept
+# from langchain.agents import create_agent  # LangChain agent
+# agent = create_agent(llm, tools=[search_tool, calculator_tool])  # Agent with tools
+# print(agent.invoke('What is 24500 * 1.02?'))  # Agent will use calculator tool, not guess
+print('Agent = LLM + Tools, can act, not just talk')  # Concept
+# Example 4 - LoRA Concept
+# Full Fine-Tune: Train 7B parameters - Needs 100GB GPU, Cost high
+# LoRA: Train only 10M adapter parameters - Needs 10GB GPU, Cost low, Same result
+print('LoRA = Cheap Fine-Tuning')  # Concept
+```
+
+--- L5 WEEK 12 - SYSTEM DESIGN + ARCHITECT MASTER ---
+System Design: If company says 'Make AI for 10 lakh users', how will you design? Answer in 5 parts:
+1. Data: Where data comes from? How much? How often? - Dhan API every 1 sec, 10 lakh rows per day.
+2. Model: Which model? XGBoost or LSTM? Why? - XGBoost for speed, LSTM for accuracy. Use XGBoost first, LSTM if needed.
+3. API: FastAPI, How many requests per sec? 1000/sec? Use Redis Cache - Same question asked 100 times, answer from cache, not model again.
+4. Database: Postgres for permanent, Redis for fast live, S3 for models.
+5. Monitoring: Prometheus + Grafana, If accuracy drops, alert, auto-retrain.
+Trade-offs: Speed vs Accuracy - Faster model = Less accurate. Cost vs Accuracy - Bigger LLM = More accurate but costly. Choose by business need.
+LLMOps Cost Control: Cache same questions, Use small model first (DistilBERT), big model only if small fails, Batch requests together.
+Security + Ethics: Do not send private customer data to public LLM. Bias: If training data has only Mumbai customers, model will fail for Delhi - Must have diverse data.
+```python
+# System Design - Example - Cache
+# Without Cache: 1000 users ask same question -> Model runs 1000 times -> Slow + Costly
+# With Cache (Redis): First user -> Model runs, save answer in Redis. Next 999 users -> Answer from Redis in 1ms, no model run
+cache = {}  # Simple cache dict, in real use Redis
+def get_answer(question):  # Function
+    if question in cache:  # If already answered
+        return cache[question]  # Return from cache, fast
+    answer = 'Model Answer for ' + question  # Else run model (here fake)
+    cache[question] = answer  # Save to cache
+    return answer  # Return
+print(get_answer('What is Nifty?'))  # First time - Model run
+print(get_answer('What is Nifty?'))  # Second time - Cache, fast
+```
+
+================================================================================
+END OF GUIDE - HOW TO USE THIS GUIDE IN FUTURE
+If you forget a topic, search in this file: Ctrl + F, type topic name, e.g. 'Data Drift', 'SHAP', 'LoRA'
+Read that section, copy code, run it, see output. You will remember in 5 minutes.
+Do not read full guide at once. Read one topic per day, run its code, then next topic.
+================================================================================

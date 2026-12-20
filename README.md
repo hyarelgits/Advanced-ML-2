@@ -1,67 +1,50 @@
-Four-market AI research bot (Ubuntu)
-What it does
-Four separate instruments: NIFTY 50 (`^NSEI`), SENSEX (`^BSESN`), WTI crude futures (`CL=F`), natural gas futures (`NG=F`). These are Yahoo symbols, not MCX contracts.
-Trains three candidate models per instrument: logistic regression, random forest, XGBoost. Saves the one with the best validation balanced accuracy.
-Uses 60% training, 20% validation, 20% untouched test (chronological). Prints test accuracy, balanced accuracy, AUC, baseline, selective accuracy and signal count.
-Predicts next 15-minute candle direction, records UP/DOWN/WAIT and checks results later.
-No trading orders, option prices, stop-loss, target, P&L, or 90% guarantee. Scores above 0.90 are NOT necessarily 90% probabilities. This is a research baseline, not a production trading system.
-News, cross-market signals, institutional flows and economic calendars are not included in this first executable version: reliable timestamped historical datasets and licenses are needed to train and backtest them without look-ahead bias.
-1. Prerequisites: run in Ubuntu terminal (not Python prompt)
+News-aware four-market AI research bot
+What is included
+NIFTY 50 (`^NSEI`), SENSEX (`^BSESN`), WTI futures (`CL=F`), US natural gas futures (`NG=F`), not MCX contracts.
+Yahoo Finance 15-minute price candles and 13 technical features.
+Three ML candidates per market: XGBoost, Random Forest, Logistic Regression. Best model chosen on validation balanced accuracy, evaluated on untouched chronological test data.
+Google News RSS headlines for each asset plus US, European, Asian markets, oil, gas and economic news. VADER calculates headline tone, not price impact. News availability is required to release a high-score directional signal. If feeds fail or are too sparse, signal = WAIT.
+Saved paper predictions and later direction checks.
+Honest scope
+This is a news-aware decision filter, NOT a historically trained news+price prediction model. Historical news archives with trustworthy publication and receipt timestamps are needed before news sentiment can be trained and its incremental accuracy measured. No guaranteed 90% accuracy, no live broker feed, no actual trade execution, no options P&L. A 0.90 model score is NOT a verified 90% chance of success. The news headline tone is logged as context and does not mechanically change UP into DOWN.
+Ubuntu installation (terminal commands)
+Download `news_aware_four_market_bot.zip` to Ubuntu home folder.
+Run:
 ```bash
 sudo apt update
 sudo apt install -y python3 python3-venv python3-pip unzip
-python3 --version
-```
-Python 3.10 or newer recommended. Allow several GB free disk space and internet access.
-2. Unzip and activate isolated environment
-Copy `four_market_ai_bot.zip` into your Ubuntu home directory (e.g. via browser download or VM shared folder), then:
-```bash
 cd ~
-unzip -o four_market_ai_bot.zip
-cd market_ai_project
+unzip -o news_aware_four_market_bot.zip
+cd news_market_ai_project
 python3 -m venv venv
 source venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements.txt
 ```
-3. Train all four markets (internet required)
+Use Python 3.10+ and an internet connection. The package installation may take several minutes.
+Train models
 ```bash
 python3 bot.py train --asset all
 ```
-This trains up to 12 candidate models (3 per asset), selects 1 per asset, and saves four model files under `models/`. Runtime depends on VM CPU and data availability. Yahoo may return empty or restricted intraday history for a symbol; the bot reports that error instead of inventing data.
-4. Generate paper predictions
+For only WTI: `python3 bot.py train --asset wti`. Each market needs a saved model before prediction. Model files appear in `models/`.
+Run news-aware prediction
 ```bash
 python3 bot.py predict --asset all
 ```
-Predictions go to `paper_predictions.csv`. Repeating during the same candle does not add a duplicate. If a model scores between 0.10 and 0.90, it outputs WAIT.
-5. Later, check whether recorded directions were correct
+This downloads fresh price candles and timestamped headlines. Shows the headline tone and recent headlines, returns UP, DOWN or WAIT, and writes `paper_predictions.csv`. No trade is placed.
+Evaluate paper predictions after subsequent completed candles
 ```bash
 python3 bot.py check --asset all
 ```
-A completed next candle must exist and remain in Yahoo's download window. Correctness is directional, NOT profitable-trade accuracy. Missing history leaves old records unresolved.
-6. Test just one instrument
-```bash
-python3 bot.py train --asset nifty
-python3 bot.py predict --asset nifty
-python3 bot.py check --asset nifty
-```
-Other names: `sensex`, `wti`, `natural_gas`.
-7. Optional: schedule once every 15 minutes
-First verify manual commands work. Then run `crontab -e` and add (replace `YOUR_USERNAME` with your Ubuntu account):
-```cron
-*/15 * * * * cd /home/YOUR_USERNAME/market_ai_project && /home/YOUR_USERNAME/market_ai_project/venv/bin/python bot.py predict --asset all >> bot.log 2>&1
-5,20,35,50 * * * * cd /home/YOUR_USERNAME/market_ai_project && /home/YOUR_USERNAME/market_ai_project/venv/bin/python bot.py check --asset all >> bot.log 2>&1
-```
-This is only a convenience; Yahoo delays and exchange schedules vary. For root at `/root/market_ai_project`, use that full path instead. The current system retrains only when you run `train`, not on every prediction.
-Reading accuracy
-`test accuracy`: correct UP/DOWN classifications over all test candles.
-`baseline`: always predicting the majority class in the test window.
-`selective test`: accuracy and count only when model output >=0.90 or <=0.10; 0 signals means no evidence.
-`paper_predictions.csv`: records future checks, not retrospective backtest trades.
-Do not choose a model or threshold using the test set repeatedly; that contaminates the evaluation. Validate on new unseen dates and use walk-forward studies before claiming an edge.
+Counts correct UP/DOWN direction calls, not profitable trades. WAIT does not count as a trade. For WTI alone, use `--asset wti`.
+What to inspect
+Validation balanced accuracy chooses the model; untouched test accuracy/AUC estimates directional performance.
+Majority-class baseline shows whether the model beats a naive prediction.
+Selective test count is essential: 90% on a tiny number of examples is not reliable.
+News feeds can fail, have stale/duplicate headlines, or use ambiguous language. VADER is not finance-specific.
+This program does not automatically retrain or run continuously. Re-run prediction at the times you want to monitor.
 Troubleshooting
-`No module named ...`: activate `venv`, then `python3 -m pip install -r requirements.txt`.
-`No candles`: check internet, Yahoo data availability and symbol; futures may have different sessions.
-`Only N completed candles`: Yahoo returned too little usable data.
-`No trained model`: run `train` for that asset first.
-Keep your original `~/nifty-ai-bot` folder untouched; this is a separate project.
+`ModuleNotFoundError`: activate venv and install requirements.
+`Yahoo returned no data`: check internet, market symbol, intraday history restrictions.
+`WAIT: insufficient fresh timestamped news`: news RSS feeds unavailable or too few articles in the last 24 hours. No artificial news is generated.
+Do not run `bot.py` from your old `nifty-ai-bot` folder; use `news_market_ai_project`.

@@ -1,0 +1,47 @@
+✅ Step 1: Install yfinance
+Your Python script nifty_bot.py contains:
+
+
+
+import yfinance as yf
+But the yfinance library is not installed in your current environment.
+
+Run this command in your Ubuntu terminal:
+
+
+
+python3 -m pip install yfinance
+✅ Step 2: Verify installation
+After installation, execute:
+
+
+
+python3 -c "import yfinance; print('yfinance installed successfully')"
+Expected output:
+
+
+
+yfinance installed successfully
+✅ Step 3: Run your Nifty AI Bot
+
+
+python3 nifty_bot.py
+Important
+Your terminal already shows:
+
+
+
+(venv) root@VM1:~/nifty-ai-bot#
+This means your Python virtual environment is active.
+
+Next action: Run:
+
+
+
+python3 -m pip install yfinance
+If another error appears, share the terminal output. We'll fix the next issue without changing your existing working code.
+
+
+
+
+

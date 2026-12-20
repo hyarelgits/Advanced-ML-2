@@ -114,6 +114,20 @@ def get_data():
         df.columns = df.columns.get_level_values(0)
     df = df.dropna()
     return df
+# Fetch NIFTY 50 data
+df = get_data()
+
+# Display first 10 candles
+print("\n===== FIRST 10 CANDLES =====")
+print(df.head(10).to_string())
+
+# Display last 10 candles
+print("\n===== LATEST 10 CANDLES =====")
+print(df.tail(10).to_string())
+
+# Display total candles
+print("\nTotal candles:", len(df))
+
 
 # STEP B: CREATE FEATURES - RSI, EMA, RETURN
 # Your Rule: RSI > 60 = CALL, ADX > 25 = Trend, EMA64 = Trend line
